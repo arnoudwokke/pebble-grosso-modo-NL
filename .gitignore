@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Quartz Calibrator
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+build/
+.venv/
+.lock-waf*
+node_modules/
+*.pyc
+__pycache__/
+pebble-logs*.txt
+.pebble-logs.pid

@@ -1,0 +1,119 @@
+# SPDX-FileCopyrightText: 2026 Quartz Calibrator
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Licensing for files that cannot carry a header (REUSE 3.3).
+version = 1
+
+# Generated and data files of this project
+[[annotations]]
+path = [
+  "package.json",
+  "package-lock.json",
+  "tools/fit_results.json",
+  "docs/plan/**",
+]
+SPDX-FileCopyrightText = "2026 Quartz Calibrator"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# The unchanged project template of the Pebble tool (pebble-tool, MIT)
+[[annotations]]
+path = "wscript"
+SPDX-FileCopyrightText = "2015 Pebble Technology"
+SPDX-License-Identifier = "MIT"
+
+# The phrases: KDE's FuzzyClock.qml and its translations, converted by
+# tools/gen_lang.py. Written by tools/gen_lang.py --credits, checked by
+# tools/gen_lang.py --check.
+[[annotations]]
+path = "resources/lang/en.bin"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2013 Heena Mahour <heena393@gmail.com>",
+  "2013 Sebastian Kügler <sebas@kde.org>",
+  "2013 Martin Klapetek <mklapetek@kde.org>",
+  "2014 David Edmundson <davidedmundson@kde.org>",
+  "2014 Kai Uwe Broulik <kde@privat.broulik.de>",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = "resources/lang/fr.bin"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2013 Heena Mahour <heena393@gmail.com>",
+  "2013 Sebastian Kügler <sebas@kde.org>",
+  "2013 Martin Klapetek <mklapetek@kde.org>",
+  "2014 David Edmundson <davidedmundson@kde.org>",
+  "2014 Kai Uwe Broulik <kde@privat.broulik.de>",
+  "2007 Francescu GAROBY <windu.2b@gmail.com>",
+  "2008, 2009 Mickael Sibelle <kimael@gmail.com>",
+  "2013 Xavier Besnard <xavier.besnard@kde.org>",
+  "2013 Sebastien Renard <renard@kde.org>",
+  "2015 Thomas Vergnaud <thomas.vergnaud@gmx.fr>",
+  "2018, 2019 Simon Depiets <sdepiets@gmail.com>",
+  "2023 Xavier Besnard <xavier.besnard@kde.org>",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = "resources/lang/de.bin"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2013 Heena Mahour <heena393@gmail.com>",
+  "2013 Sebastian Kügler <sebas@kde.org>",
+  "2013 Martin Klapetek <mklapetek@kde.org>",
+  "2014 David Edmundson <davidedmundson@kde.org>",
+  "2014 Kai Uwe Broulik <kde@privat.broulik.de>",
+  "2008 Thomas Reitelbach <tr@erdfunkstelle.de>",
+  "2008-2009, 2015 Frederik Schwarzer <schwarzer@kde.org>",
+  "2014, 2017-2019 Burkhard Lück <lueck@hube-lueck.de>",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = "resources/lang/es.bin"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2013 Heena Mahour <heena393@gmail.com>",
+  "2013 Sebastian Kügler <sebas@kde.org>",
+  "2013 Martin Klapetek <mklapetek@kde.org>",
+  "2014 David Edmundson <davidedmundson@kde.org>",
+  "2014 Kai Uwe Broulik <kde@privat.broulik.de>",
+  "2007-2008 Santiago Fernández Sancho <santi@kde-es.org>",
+  "2007-2009 Enrique Matias Sanchez (Quique) <cronopios@gmail.com>",
+  "2008 Mario Young <mayeco@kdemail.net>",
+  "2008 Ignacio A. Poggi <ignaciop.3@gmail.com>",
+  "2009 Jaime Robles <jaime@kde.org>",
+  "2012, 2014 Javier Vinal <fjvinal@gmail.com>",
+  "2014, 2017-2019, 2025-2026 Eloy Cuadra <ecuadra@eloihr.net>",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = "resources/lang/it.bin"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2013 Heena Mahour <heena393@gmail.com>",
+  "2013 Sebastian Kügler <sebas@kde.org>",
+  "2013 Martin Klapetek <mklapetek@kde.org>",
+  "2014 David Edmundson <davidedmundson@kde.org>",
+  "2014 Kai Uwe Broulik <kde@privat.broulik.de>",
+  "2008 Gianmatteo Fabbri <gianmatteo.fabbri@alice.it>",
+  "2009, 2014-2015, 2026 Vincenzo Reale <smart2128vr@gmail.com>",
+  "2017, 2018, 2019 Paolo Zamponi <feus73@gmail.com>",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = "resources/lang/pt.bin"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2013 Heena Mahour <heena393@gmail.com>",
+  "2013 Sebastian Kügler <sebas@kde.org>",
+  "2013 Martin Klapetek <mklapetek@kde.org>",
+  "2014 David Edmundson <davidedmundson@kde.org>",
+  "2014 Kai Uwe Broulik <kde@privat.broulik.de>",
+  "2019 José Nuno Coelho Pires <zepires@gmail.com>",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+

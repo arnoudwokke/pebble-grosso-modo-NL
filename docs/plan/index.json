@@ -1,0 +1,282 @@
+[
+ {
+  "file": "aplite-00-de-gothic.png",
+  "platform": "aplite",
+  "lang": "de",
+  "font": "gothic",
+  "phrase": 67,
+  "text": "Fünf nach halb sieben",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "aplite-01-de-gothic_bold.png",
+  "platform": "aplite",
+  "lang": "de",
+  "font": "gothic_bold",
+  "phrase": 67,
+  "text": "Fünf nach halb sieben",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "aplite-02-de-roboto_condensed.png",
+  "platform": "aplite",
+  "lang": "de",
+  "font": "roboto_condensed",
+  "phrase": 67,
+  "text": "Fünf nach halb sieben",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "aplite-03-en-gothic_bold.png",
+  "platform": "aplite",
+  "lang": "en",
+  "font": "gothic_bold",
+  "phrase": 120,
+  "text": "Eleven o’clock",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "aplite-04-en-bitham_black.png",
+  "platform": "aplite",
+  "lang": "en",
+  "font": "bitham_black",
+  "phrase": 120,
+  "text": "Eleven o’clock",
+  "size": 0,
+  "offered": false
+ },
+ {
+  "file": "aplite-05-fr-gothic.png",
+  "platform": "aplite",
+  "lang": "fr",
+  "font": "gothic",
+  "phrase": 31,
+  "text": "Quatre heures moins vingt-cinq",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "aplite-06-fr-gothic_bold.png",
+  "platform": "aplite",
+  "lang": "fr",
+  "font": "gothic_bold",
+  "phrase": 31,
+  "text": "Quatre heures moins vingt-cinq",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "chalk-00-de-gothic.png",
+  "platform": "chalk",
+  "lang": "de",
+  "font": "gothic",
+  "phrase": 67,
+  "text": "Fünf nach halb sieben",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "chalk-01-de-gothic_bold.png",
+  "platform": "chalk",
+  "lang": "de",
+  "font": "gothic_bold",
+  "phrase": 67,
+  "text": "Fünf nach halb sieben",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "chalk-02-de-roboto_condensed.png",
+  "platform": "chalk",
+  "lang": "de",
+  "font": "roboto_condensed",
+  "phrase": 67,
+  "text": "Fünf nach halb sieben",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "chalk-03-en-gothic_bold.png",
+  "platform": "chalk",
+  "lang": "en",
+  "font": "gothic_bold",
+  "phrase": 120,
+  "text": "Eleven o’clock",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "chalk-04-en-bitham_black.png",
+  "platform": "chalk",
+  "lang": "en",
+  "font": "bitham_black",
+  "phrase": 120,
+  "text": "Eleven o’clock",
+  "size": 0,
+  "offered": false
+ },
+ {
+  "file": "chalk-05-fr-gothic.png",
+  "platform": "chalk",
+  "lang": "fr",
+  "font": "gothic",
+  "phrase": 31,
+  "text": "Quatre heures moins vingt-cinq",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "chalk-06-fr-gothic_bold.png",
+  "platform": "chalk",
+  "lang": "fr",
+  "font": "gothic_bold",
+  "phrase": 31,
+  "text": "Quatre heures moins vingt-cinq",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "emery-00-de-gothic.png",
+  "platform": "emery",
+  "lang": "de",
+  "font": "gothic",
+  "phrase": 67,
+  "text": "Fünf nach halb sieben",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "emery-01-de-gothic_bold.png",
+  "platform": "emery",
+  "lang": "de",
+  "font": "gothic_bold",
+  "phrase": 67,
+  "text": "Fünf nach halb sieben",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "emery-02-de-roboto_condensed.png",
+  "platform": "emery",
+  "lang": "de",
+  "font": "roboto_condensed",
+  "phrase": 67,
+  "text": "Fünf nach halb sieben",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "emery-03-en-gothic_bold.png",
+  "platform": "emery",
+  "lang": "en",
+  "font": "gothic_bold",
+  "phrase": 120,
+  "text": "Eleven o’clock",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "emery-04-en-bitham_black.png",
+  "platform": "emery",
+  "lang": "en",
+  "font": "bitham_black",
+  "phrase": 120,
+  "text": "Eleven o’clock",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "emery-05-fr-gothic.png",
+  "platform": "emery",
+  "lang": "fr",
+  "font": "gothic",
+  "phrase": 31,
+  "text": "Quatre heures moins vingt-cinq",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "emery-06-fr-gothic_bold.png",
+  "platform": "emery",
+  "lang": "fr",
+  "font": "gothic_bold",
+  "phrase": 31,
+  "text": "Quatre heures moins vingt-cinq",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "gabbro-00-de-gothic.png",
+  "platform": "gabbro",
+  "lang": "de",
+  "font": "gothic",
+  "phrase": 67,
+  "text": "Fünf nach halb sieben",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "gabbro-01-de-gothic_bold.png",
+  "platform": "gabbro",
+  "lang": "de",
+  "font": "gothic_bold",
+  "phrase": 67,
+  "text": "Fünf nach halb sieben",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "gabbro-02-de-roboto_condensed.png",
+  "platform": "gabbro",
+  "lang": "de",
+  "font": "roboto_condensed",
+  "phrase": 67,
+  "text": "Fünf nach halb sieben",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "gabbro-03-en-gothic_bold.png",
+  "platform": "gabbro",
+  "lang": "en",
+  "font": "gothic_bold",
+  "phrase": 120,
+  "text": "Eleven o’clock",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "gabbro-04-en-bitham_black.png",
+  "platform": "gabbro",
+  "lang": "en",
+  "font": "bitham_black",
+  "phrase": 120,
+  "text": "Eleven o’clock",
+  "size": 0,
+  "offered": false
+ },
+ {
+  "file": "gabbro-05-fr-gothic.png",
+  "platform": "gabbro",
+  "lang": "fr",
+  "font": "gothic",
+  "phrase": 31,
+  "text": "Quatre heures moins vingt-cinq",
+  "size": 0,
+  "offered": true
+ },
+ {
+  "file": "gabbro-06-fr-gothic_bold.png",
+  "platform": "gabbro",
+  "lang": "fr",
+  "font": "gothic_bold",
+  "phrase": 31,
+  "text": "Quatre heures moins vingt-cinq",
+  "size": 0,
+  "offered": true
+ }
+]

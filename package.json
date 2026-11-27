@@ -1,0 +1,71 @@
+{
+  "name": "pebble-relaxed-time",
+  "author": "Quartz Calibrator",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {
+    "@rebble/clay": "^1.1.0"
+  },
+  "pebble": {
+    "displayName": "Relaxed time",
+    "uuid": "f31b7b99-1569-4c08-b48e-eaab9d84bdbf",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "aplite",
+      "basalt",
+      "chalk",
+      "diorite",
+      "emery",
+      "flint",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "configurable"
+    ],
+    "messageKeys": [
+      "FUZZINESS",
+      "FONT"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "raw",
+          "name": "LANG_EN",
+          "file": "lang/en.bin"
+        },
+        {
+          "type": "raw",
+          "name": "LANG_FR",
+          "file": "lang/fr.bin"
+        },
+        {
+          "type": "raw",
+          "name": "LANG_DE",
+          "file": "lang/de.bin"
+        },
+        {
+          "type": "raw",
+          "name": "LANG_ES",
+          "file": "lang/es.bin"
+        },
+        {
+          "type": "raw",
+          "name": "LANG_IT",
+          "file": "lang/it.bin"
+        },
+        {
+          "type": "raw",
+          "name": "LANG_PT",
+          "file": "lang/pt.bin"
+        }
+      ]
+    }
+  }
+}
