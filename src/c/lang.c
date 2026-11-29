@@ -42,6 +42,8 @@ static void prv_rsquo_to_apostrophe(char *s) {
   *out = '\0';
 }
 
+// A ResHandle is how the SDK refers to one resource; size_t is the unsigned
+// type C uses for sizes in bytes.
 void lang_read_phrase(LangId lang, int index, bool font_has_rsquo, char buf[LANG_PHRASE_MAX]) {
   ResHandle res = resource_get_handle(LANG_RESOURCES[lang]);
   uint8_t offset[2];

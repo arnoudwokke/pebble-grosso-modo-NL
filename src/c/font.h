@@ -9,7 +9,7 @@
 
 // Everything needed to draw a phrase: computed once, drawn as often as needed.
 typedef struct {
-  GFont font;                  // the font in the chosen size
+  GFont font;                  // the font in the chosen size (a handle the SDK gives out)
   GRect box;                   // where to draw, centred in the area
   char text[LANG_PHRASE_MAX];  // the phrase with '\n' at the chosen line breaks
 } FontLayout;

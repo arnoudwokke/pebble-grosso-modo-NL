@@ -55,14 +55,13 @@ static Window *s_window;
 static Layer *s_layer;        // the drawing surface that fills the window
 static Settings s_settings;   // the user's choices, kept up to date by settings.c
 
-// A C string is an array of characters that ends with a zero byte, written
-// '\0', which marks where the text stops. So two letters need three bytes.
-static char s_locale[3];  // first two characters of the system locale
-static LangId s_lang;
-static int s_phrase;
-static FontId s_font;     // the font in use, after the runtime guard
-static GRect s_area;      // unobstructed part of the screen
-static FontLayout s_layout;  // what prv_draw() draws: font, position, text
+static LangId s_lang;         // the language shown (LangId: see lang_table.h)
+static int s_phrase;          // the number of the phrase shown (see fuzzy.h)
+static FontId s_font;         // the font in use, after the runtime guard
+// A GRect is a rectangle in pixels: .origin (x and y of its top-left corner)
+// and .size (w and h). x grows to the right, y grows downwards.
+static GRect s_area;          // unobstructed part of the screen
+static FontLayout s_layout;   // what prv_draw() draws: font, position, text
 
 // The part of the screen not covered by Timeline Quick View (a preview of the
 // next calendar event that the OS can slide over the bottom of the screen).
@@ -85,12 +84,17 @@ static GRect prv_unobstructed_area(void) {
 // `a ? b : c` means: b if a is true, else c.
 static FontId prv_font_for(LangId lang) {
   const FontId saved = font_from_id(s_settings.font);
-  const uint8_t valid = font_valid_mask(lang, layer_get_bounds(window_get_root_layer(s_window)));
+  const uint8_t valid = font_valid_mask(lang, layer_get_bounds(s_layer));
   return saved != FONT_COUNT && (valid & (1u << saved)) ? saved : FONT_DEFAULT;
 }
 
 // Reads the current phrase, lays it out, and asks the OS to redraw the
 // screen. The drawing itself happens later, in prv_draw().
+//
+// A C string is an array of characters (`char`) that ends with a zero byte,
+// written '\0', which marks where the text stops: "Lunch" takes six bytes.
+// `text` below is such an array. It is a local variable, so it exists only
+// while this function runs; font_layout() copies what it needs to keep.
 static void prv_layout(void) {
   char text[LANG_PHRASE_MAX];  // room for the longest phrase in any language
   lang_read_phrase(s_lang, s_phrase, font_has_rsquo(s_font), text);
@@ -102,23 +106,26 @@ static void prv_layout(void) {
   layer_mark_dirty(s_layer);
 }
 
-// Brings the screen up to date for the time `t`. `force`: the settings
-// changed (or this is the first call), so recheck everything.
+// Brings the screen up to date for the time `t`. `force` (a bool: true or
+// false) is true when the settings changed or this is the first call, so
+// that everything is checked again.
 //
 // `const struct tm *t`: a pointer to the time, split into fields; `const`
 // promises that this function only reads it. t->tm_hour reads the field
 // tm_hour of the struct that t points to.
+//
+// Most minutes nothing changes, and this function then costs only a little
+// arithmetic: the slow part, prv_layout(), runs only when the text changes.
 static void prv_refresh(const struct tm *t, bool force) {
-  const char *locale = i18n_get_system_locale();  // the watch's language, such as "de_DE"
-  // strncmp() compares at most 2 characters and returns 0 if they are equal
-  if (force || strncmp(locale, s_locale, 2) != 0) {
-    strncpy(s_locale, locale, 2);  // s_locale[2] is never written, so stays '\0'
-    s_lang = lang_from_locale(locale);
-    LOG("LOCALE %s -> %.2s", locale, LANG_CODES[s_lang]);
-    force = true;  // the language decides which fonts are allowed
-  }
-  if (force) {
-    s_font = prv_font_for(s_lang);  // only the settings and the language change it
+  // The watch's language, such as "de_DE". It is asked every minute because
+  // it can change while the face runs (see DESIGN.md, Language).
+  const char *locale = i18n_get_system_locale();
+  const LangId lang = lang_from_locale(locale);
+  if (force || lang != s_lang) {
+    LOG("LOCALE %s -> %.2s", locale, LANG_CODES[lang]);
+    s_lang = lang;
+    s_font = prv_font_for(lang);  // the fonts offered depend on the language
+    force = true;                 // new language or font: lay out again below
   }
   const int phrase = fuzzy_phrase_index(s_settings.fuzziness, t->tm_hour, t->tm_min, t->tm_wday);
   if (force || phrase != s_phrase) {
@@ -135,7 +142,8 @@ static void prv_refresh_now(void) {
 }
 
 // Called by the OS at the start of every minute, with the new time.
-// `(void)units_changed;` says that this parameter is not needed.
+// `units_changed` says which units changed (minute, hour, day, ...); it is
+// not needed here, and `(void)units_changed;` says so.
 static void prv_tick(struct tm *tick_time, TimeUnits units_changed) {
   (void)units_changed;
   prv_refresh(tick_time, false);
@@ -156,6 +164,8 @@ static void prv_area_changed(void *context) {
 // Called by the OS whenever s_layer has to be drawn: after layer_mark_dirty(),
 // and when the window first appears. It draws what prv_layout() prepared, so
 // drawing stays quick. The window's black background is already drawn.
+// `ctx`, the graphics context, is what every drawing call needs: it says
+// where the drawing goes and holds settings such as the text colour.
 static void prv_draw(Layer *layer, GContext *ctx) {
   (void)layer;
   font_draw(ctx, &s_layout);

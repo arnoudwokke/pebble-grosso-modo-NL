@@ -42,7 +42,10 @@ static bool prv_valid_level(int32_t level) {
 static void prv_load(Settings *settings) {
   StoredSettings stored;
   // persist_read_data() returns the number of bytes read, or a negative
-  // number if nothing is stored under the key.
+  // number if nothing is stored under the key. sizeof(stored) is the size of
+  // `stored` in bytes, as an unsigned (never negative) number. The (int)
+  // turns it into a signed one: C would otherwise turn the negative result
+  // into a huge unsigned number before comparing, a classic C trap.
   if (persist_read_data(SETTINGS_KEY, &stored, sizeof(stored)) == (int)sizeof(stored)
       && stored.version == SETTINGS_VERSION) {
     stored.settings.font[FONT_ID_MAX] = '\0';  // end the string before reading it as one
@@ -65,6 +68,11 @@ static void prv_save(const Settings *settings) {
 // False for anything else, so that nothing beyond the value is ever read.
 // (A C function returns one value; `*out = ...` stores a second one in the
 // caller's variable, whose address the caller passed as `out`.)
+//
+// `switch` jumps to the `case` that equals t->length, or to `default` if none
+// does; `break` leaves the switch. t->value is a union: the same bytes,
+// readable as any of several types (int8, uint16, ...); t->type and
+// t->length say which reading is the right one.
 static bool prv_read_int(const Tuple *t, int32_t *out) {
   const bool sign = t->type == TUPLE_INT;
   if (!sign && t->type != TUPLE_UINT) {

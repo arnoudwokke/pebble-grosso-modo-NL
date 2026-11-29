@@ -5,7 +5,11 @@
 // repeats its result. It tries the font's sizes from the largest down, and in
 // each size breaks the phrase into lines that fit. Text is measured with the
 // firmware's own text measuring, so the sizes match what is drawn.
-#include <stdlib.h>  // abs()
+//
+// Types used here: int16_t is a whole number of 16 bits (-32768 to 32767),
+// the SDK's type for pixel positions and sizes; int32_t has 32 bits. A GSize
+// is a width and height (.w, .h), a GRect a position and a GSize (see main.c).
+#include <stdlib.h>  // abs(): a number without its sign, abs(-3) is 3
 #include "font.h"
 #include "config.h"
 
@@ -16,6 +20,9 @@
 // Wide enough for any single word or line
 #define WIDE 2000
 
+// How often prv_fit() may narrow the lines on a round screen: a limit, so
+// that its loop always ends.
+#define FIT_PASSES 8
 
 FontId font_from_id(const char *id) {
   for (int i = 0; i < FONT_COUNT; i++) {
@@ -43,11 +50,9 @@ uint8_t font_valid_mask(LangId lang, GRect screen) {
   return FONT_VALID_ANY[lang];
 }
 
+// PBL_ROUND is set by the SDK when it compiles for a round watch (chalk,
+// gabbro). The code between #if and #endif exists only in those builds.
 #if PBL_ROUND
-static int16_t prv_min(int16_t a, int16_t b) {
-  return a < b ? a : b;
-}
-
 // Whole-number square root: the largest r with r * r <= n. The numbers are
 // small (n is at most the radius squared), and this avoids floating point,
 // which Pebble apps compute in software, slowly.
@@ -71,11 +76,13 @@ static int16_t prv_width(int16_t h, GRect area, GRect screen) {
   const int16_t top = area.origin.y + (area.size.h - h) / 2;
   const int d_top = abs(top - cy);
   const int d_bottom = abs(top + h - cy);
-  const int16_t d = d_top > d_bottom ? d_top : d_bottom;
+  const int16_t d = d_top > d_bottom ? d_top : d_bottom;  // the larger of the two
   if (d >= radius) {
-    return 0;
+    return 0;  // the block reaches past the circle: no line fits
   }
-  return prv_min(2 * prv_isqrt(radius * radius - d * d), area.size.w - 2 * PAD);
+  const int16_t chord = 2 * prv_isqrt(radius * radius - d * d);
+  const int16_t inset = area.size.w - 2 * PAD;
+  return chord < inset ? chord : inset;  // the smaller of the two
 #else
   return area.size.w - 2 * PAD;
 #endif
@@ -103,14 +110,18 @@ static int16_t prv_line_width(char *text, char *end, GFont font) {
 // is not used: it also breaks before a hyphen ("vingt" / "-cinq").
 //
 // The pointers walk through the text: `p` moves forward one character at a
-// time (p++), and *p is the character it is on, '\0' at the end.
+// time (p++), and *p is the character it is on, '\0' at the end. Each turn of
+// the outer loop handles one word: skip the spaces before it, find its end,
+// then check whether the line up to that end still fits.
 static bool prv_wrap(char *text, GFont font, int16_t width) {
-  char *line = text;   // start of the current line
-  char *gap = NULL;    // the space before the current word, if on this line
+  char *line = text;  // start of the current line
   char *p = text;
   while (*p) {
+    char *gap = NULL;  // the space before this word; none at the start of the text
     while (*p == ' ') {
-      gap = (p > line) ? p : gap;
+      if (p > line) {
+        gap = p;
+      }
       p++;
     }
     char *word = p;
@@ -118,19 +129,18 @@ static bool prv_wrap(char *text, GFont font, int16_t width) {
       p++;
     }
     if (p == word) {
-      break;  // trailing spaces
+      break;  // only spaces were left: the text ends here
     }
     if (prv_line_width(line, p, font) > width) {
       if (!gap) {
-        return false;  // the word alone is too wide
+        return false;  // the first word alone is too wide
       }
-      *gap = '\n';
+      *gap = '\n';  // start a new line with this word
       line = word;
       if (prv_line_width(line, p, font) > width) {
-        return false;
+        return false;  // this word alone is too wide
       }
     }
-    gap = NULL;
   }
   return true;
 }
@@ -141,7 +151,7 @@ static bool prv_wrap(char *text, GFont font, int16_t width) {
 static bool prv_fit(const char *text, GFont font, GRect area, GRect screen, FontLayout *out) {
   const int16_t max_h = area.size.h - 2 * PAD;
   int16_t width = prv_width(0, area, screen);
-  for (int i = 0; i < 8 && width > 0; i++) {
+  for (int i = 0; i < FIT_PASSES && width > 0; i++) {
     // A fresh copy each pass, as prv_wrap() writes line breaks into it. The
     // copy is ended by hand: strncpy() does not add the '\0' if it runs out of room.
     strncpy(out->text, text, LANG_PHRASE_MAX);
@@ -166,10 +176,11 @@ static bool prv_fit(const char *text, GFont font, GRect area, GRect screen, Font
 }
 
 int font_layout(FontId font, const char *text, GRect area, GRect screen, FontLayout *out) {
-  int size = 0;
   // A font with fewer than FONT_SIZES_MAX sizes has NULL after its last one,
   // which ends the loop. System fonts are built into the watch, so getting
-  // one costs no memory and needs no freeing.
+  // one costs no memory and needs no freeing. `size` is declared before the
+  // loop, not in it, because the loop's result is returned.
+  int size = 0;
   for (; size < FONT_SIZES_MAX && FONT_KEYS[font][size]; size++) {
     out->font = fonts_get_system_font(FONT_KEYS[font][size]);
     if (prv_fit(text, out->font, area, screen, out)) {

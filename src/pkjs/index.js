@@ -20,9 +20,10 @@ components.forEach(function(component) {
 // Where Clay keeps the saved values (see Clay's generateUrl and getSettings).
 var STORAGE_KEY = 'clay-settings';
 
-function savedSettings() {
+// The saved values as an object; {} if there are none or they are unreadable.
+function parseSettings(stored) {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    return JSON.parse(stored) || {};
   } catch (e) {
     return {};
   }
@@ -36,7 +37,7 @@ Pebble.addEventListener('showConfiguration', function() {
   // page shows the default selected. Clay reads saved values from storage, so
   // swap the font there only while the page is generated.
   var stored = localStorage.getItem(STORAGE_KEY);
-  var saved = savedSettings().FONT;
+  var saved = parseSettings(stored).FONT;
   var shown = page.fontToShow(saved, page.fontOptions(info));
   if (saved !== undefined && shown !== saved) {
     clay.setSettings('FONT', shown);
