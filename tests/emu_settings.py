@@ -107,8 +107,11 @@ def main():
     for item in items(page['clayConfig']):
         key = item.get('messageKey')
         if key:
-            result[key] = {'options': [o['value'] for o in item['options']],
-                           'shown': saved.get(key, item['defaultValue'])}
+            if 'options' in item:
+                options = [o['value'] for o in item['options']]
+            else:  # a slider: its stops
+                options = [str(v) for v in range(item['min'], item['max'] + 1)]
+            result[key] = {'options': options, 'shown': saved.get(key, item['defaultValue'])}
     result['answer'] = json.loads(answer) if answer != 'cancel' else 'cancel'
     print(json.dumps(result, ensure_ascii=False))
 

@@ -6,10 +6,16 @@
 // when the page opens.
 var Clay = require('@rebble/clay');
 var page = require('./settings_page');
+var components = require('./clay_components');
+var customFn = require('./clay_custom');
 
-// Clay registers the components used in this first config; the page's real
-// config replaces it each time the page opens.
-var clay = new Clay(page.buildConfig(null), null, {autoHandleEvents: false});
+// Clay registers the standard components used in this first config; the
+// page's real config replaces it each time the page opens. The custom ones
+// (slider with stops, pictures, Restore defaults / Save) are registered here.
+var clay = new Clay(page.buildConfig(null), customFn, {autoHandleEvents: false});
+components.forEach(function(component) {
+  clay.registerComponent(component);
+});
 
 // Where Clay keeps the saved values (see Clay's generateUrl and getSettings).
 var STORAGE_KEY = 'clay-settings';

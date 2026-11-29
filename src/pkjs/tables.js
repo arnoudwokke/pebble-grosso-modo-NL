@@ -99,5 +99,54 @@ module.exports = {
     35,
     35,
     3
-  ]
+  ],
+  "example": {
+    "wday": 3,
+    "hour": 14,
+    "minute": 24,
+    "phrases": {
+      "en": [
+        "Twenty-five past two",
+        "Half past two",
+        "Lunch",
+        "Noon",
+        "Middle of week"
+      ],
+      "fr": [
+        "Deux heures vingt-cinq",
+        "Deux heures et demi",
+        "Déjeuner",
+        "Midi",
+        "Milieu de semaine "
+      ],
+      "de": [
+        "Fünf vor halb drei",
+        "Halb drei",
+        "Mittagspause",
+        "Mittag",
+        "Mitte der Woche"
+      ],
+      "es": [
+        "Las dos y veinticinco",
+        "Las dos y media",
+        "Comida",
+        "Mediodía",
+        "Mitad de la semana"
+      ],
+      "it": [
+        "Le due e venticinque",
+        "Le due e mezza",
+        "Pranzo",
+        "Mezzogiorno",
+        "Metà settimana"
+      ],
+      "pt": [
+        "Duas e vinte-e-cinco",
+        "Duas e meia",
+        "Almoço",
+        "Meio-dia",
+        "Meio da semana"
+      ]
+    }
+  }
 };

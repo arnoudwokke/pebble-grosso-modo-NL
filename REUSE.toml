@@ -10,7 +10,6 @@ path = [
   "package.json",
   "package-lock.json",
   "tools/fit_results.json",
-  "docs/plan/**",
 ]
 SPDX-FileCopyrightText = "2026 Quartz Calibrator"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
@@ -21,11 +20,14 @@ path = "wscript"
 SPDX-FileCopyrightText = "2015 Pebble Technology"
 SPDX-License-Identifier = "MIT"
 
-# The phrases: KDE's FuzzyClock.qml and its translations, converted by
-# tools/gen_lang.py. Written by tools/gen_lang.py --credits, checked by
-# tools/gen_lang.py --check.
+# The phrases: KDE's FuzzyClock.qml and its five translation files
+# (kdeplasma-addons, commit d3f81320), copied without changes into
+# resources/lang/<lang>.json on 2026-11-29, and the .bin files that
+# tools/gen_lang.py makes from them. The copyright lines are the QML's
+# SPDX-FileCopyrightText lines, then the translators named in the header of
+# that language's translation file.
 [[annotations]]
-path = "resources/lang/en.bin"
+path = ["resources/lang/en.json", "resources/lang/en.bin"]
 precedence = "override"
 SPDX-FileCopyrightText = [
   "2013 Heena Mahour <heena393@gmail.com>",
@@ -37,7 +39,7 @@ SPDX-FileCopyrightText = [
 SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
-path = "resources/lang/fr.bin"
+path = ["resources/lang/fr.json", "resources/lang/fr.bin"]
 precedence = "override"
 SPDX-FileCopyrightText = [
   "2013 Heena Mahour <heena393@gmail.com>",
@@ -56,7 +58,7 @@ SPDX-FileCopyrightText = [
 SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
-path = "resources/lang/de.bin"
+path = ["resources/lang/de.json", "resources/lang/de.bin"]
 precedence = "override"
 SPDX-FileCopyrightText = [
   "2013 Heena Mahour <heena393@gmail.com>",
@@ -71,7 +73,7 @@ SPDX-FileCopyrightText = [
 SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
-path = "resources/lang/es.bin"
+path = ["resources/lang/es.json", "resources/lang/es.bin"]
 precedence = "override"
 SPDX-FileCopyrightText = [
   "2013 Heena Mahour <heena393@gmail.com>",
@@ -90,7 +92,7 @@ SPDX-FileCopyrightText = [
 SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
-path = "resources/lang/it.bin"
+path = ["resources/lang/it.json", "resources/lang/it.bin"]
 precedence = "override"
 SPDX-FileCopyrightText = [
   "2013 Heena Mahour <heena393@gmail.com>",
@@ -105,7 +107,7 @@ SPDX-FileCopyrightText = [
 SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
-path = "resources/lang/pt.bin"
+path = ["resources/lang/pt.json", "resources/lang/pt.bin"]
 precedence = "override"
 SPDX-FileCopyrightText = [
   "2013 Heena Mahour <heena393@gmail.com>",

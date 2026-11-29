@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Quartz Calibrator
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// FIT_CHECK: for every language and font, lays out all phrases with the app's
-// own layout code, draws them, and checks the drawn pixels: nothing may touch
-// the edge of the visible display or fall outside the unobstructed area.
-// Logs one line per language and font, read by tools/fitcheck.py:
+// A development-only version of the app: tools/fitcheck.py builds it in a
+// temporary copy of the project, in place of src/c/main.c. For every language
+// and font, it lays out all phrases with the face's own layout code, draws
+// them, and checks the drawn pixels: nothing may touch the edge of the
+// visible display or fall outside the unobstructed area. Logs one line per
+// language and font, read by tools/fitcheck.py:
 //
 //   FITAREA q<0|1> <x> <y> <w> <h> <screen w> <screen h> <round> <api> <heap>
 //   FIT q<0|1> <lang> <font> f=<fails> c=<clipped> i=<first failing phrase> s=<per size>
@@ -12,13 +14,12 @@
 //
 // q1 marks a pass with the screen obstructed (Timeline Quick View).
 //
-// SHOWCASE (with FIT_CHECK): instead, shows the phrases listed in showcase.h,
-// one per accelerometer tap, logging "SHOT <n>" when each is on screen.
-#include "fitcheck.h"
-
-#ifdef FIT_CHECK
-
+// SHOWCASE (defined by tools/fitcheck.py for tools/previews.py): instead,
+// shows the phrases listed in showcase.h, one per accelerometer tap, logging
+// "SHOT <n>" when each is on screen.
+#define DEBUG_LOG  // LOG() writes the lines above (config.h)
 #include <pebble.h>
+#include "config.h"
 #include "font.h"
 #include "lang.h"
 
@@ -196,7 +197,7 @@ static void prv_start(void) {
 
 #endif  // SHOWCASE
 
-void fitcheck_main(void) {
+int main(void) {
   s_window = window_create();
   window_set_background_color(s_window, GColorBlack);
   window_stack_push(s_window, false);
@@ -209,5 +210,3 @@ void fitcheck_main(void) {
   layer_destroy(s_layer);
   window_destroy(s_window);
 }
-
-#endif  // FIT_CHECK

@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Quartz Calibrator
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Measure on the emulators which fonts fit every phrase, and take screenshots.
+"""Measure on the emulators which fonts fit every phrase; build the development apps.
 
-  tools/fitcheck.py [PLATFORM ...]           writes tools/fit_results.json
-  tools/fitcheck.py --screens DIR [PLATFORM ...]
+  tools/fitcheck.py [PLATFORM ...]   writes tools/fit_results.json
+  tools/fitcheck.py --locale-test    writes build/locale-test.pbw
 
-Builds a temporary copy of the project with FIT_CHECK on (src/c/config.h),
-installs it on each emulator, and reads the log lines of src/c/fitcheck.c:
-first with the screen unobstructed, then with Timeline Quick View shown.
-A font fits a language on a platform if no phrase fails in either pass.
+The development-only versions of the app are in tools/c/. make_variant()
+builds one in a temporary copy of the project:
 
---screens builds the SHOWCASE variant instead and saves one screenshot per
-phrase listed by screen_items().
+  fitcheck.c     in place of src/c/main.c: for every language and font, lays
+                 out every phrase and checks the drawn pixels. It runs on each
+                 emulator, first with the screen unobstructed, then with
+                 Timeline Quick View shown; a font fits a language on a
+                 platform if no phrase fails in either pass. With SHOWCASE it
+                 shows chosen phrases instead (tools/previews.py).
+  locale_test.c  added to the face: the locale comes from a list, the next one
+                 on each `pebble emu-tap` (the emulators cannot change their
+                 language). Install it with
+                 `pebble install --emulator PLATFORM build/locale-test.pbw`;
+                 each tap takes effect at the next minute.
 """
 
 import argparse
@@ -20,7 +27,6 @@ import json
 import os
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import tempfile
@@ -33,6 +39,7 @@ import gen_lang  # noqa: E402  (FONTS, LANGS, PLATFORMS)
 
 FONT_IDS = [f for f, _, _ in gen_lang.FONTS]
 RESULTS = ROOT / 'tools' / 'fit_results.json'
+DEV_C = ROOT / 'tools' / 'c'
 
 
 def run(*args, cwd, timeout=300, check=True):
@@ -42,18 +49,36 @@ def run(*args, cwd, timeout=300, check=True):
     return p
 
 
-def make_variant(tmp, showcase=None):
+def make_variant(tmp, showcase=None, locale_test=False):
+    """Builds a temporary copy of the project with a development app from tools/c/.
+
+    showcase: [(lang, font, phrase index)] to show instead of measuring.
+    locale_test: the face itself, with tools/c/locale_test.c and its log on.
+    """
     proj = tmp / 'proj'
     shutil.copytree(ROOT, proj, ignore=shutil.ignore_patterns(
         '.git', 'build', '.venv', 'node_modules', '.lock-waf*', 'docs', 'assets'))
-    cfg = proj / 'src/c/config.h'
-    text = cfg.read_text().replace('// #define FIT_CHECK', '#define FIT_CHECK')
-    if showcase is not None:
-        text = text.replace('#define FIT_CHECK', '#define FIT_CHECK\n#define SHOWCASE')
-        rows = ''.join(f'  {{LANG_{l.upper()}, FONT_{f.upper()}, {i}}},\n' for l, f, i in showcase)
-        (proj / 'src/c/showcase.h').write_text(
-            'static const ShowcaseItem SHOWCASE_ITEMS[] = {\n' + rows + '};\n')
-    cfg.write_text(text)
+    src = proj / 'src/c'
+    if locale_test:
+        shutil.copy(DEV_C / 'locale_test.c', src)
+        cfg = src / 'config.h'
+        text = cfg.read_text()
+        if '// #define DEBUG_LOG' not in text:
+            sys.exit('src/c/config.h has no "// #define DEBUG_LOG" line to switch on')
+        cfg.write_text(text.replace('// #define DEBUG_LOG', '#define DEBUG_LOG')
+                       + '\n// tools/fitcheck.py --locale-test\n'
+                       'const char *locale_test_get(void);\n'
+                       '#define i18n_get_system_locale locale_test_get\n')
+    else:
+        (src / 'main.c').unlink()
+        text = (DEV_C / 'fitcheck.c').read_text()
+        if showcase is not None:
+            text = '#define SHOWCASE\n' + text
+            rows = ''.join(f'  {{LANG_{l.upper()}, FONT_{f.upper()}, {i}}},\n'
+                           for l, f, i in showcase)
+            (src / 'showcase.h').write_text(
+                'static const ShowcaseItem SHOWCASE_ITEMS[] = {\n' + rows + '};\n')
+        (src / 'fitcheck.c').write_text(text)
     run('pebble', 'build', cwd=proj, timeout=600)
     return proj
 
@@ -148,73 +173,31 @@ def measure(proj, platform, tmp):
     return info
 
 
-def phrases(lang):
-    data = (ROOT / f'resources/lang/{lang}.bin').read_bytes()
-    out = []
-    for i in range(gen_lang.PHRASES):
-        (start,) = struct.unpack_from('<H', data, 2 * i)
-        out.append(data[start:data.index(b'\0', start)].decode())
-    return out
-
-
-def screen_items(platform, fit):
-    """Phase 1 screenshots: every font valid for de; en gothic_bold and a Bitham font
-    with an o’clock phrase; fr gothic and gothic_bold; each language's longest phrase."""
-    res = fit['platforms'][platform]['results']
-    def longest(lang, cond=lambda s: True):
-        p = phrases(lang)
-        return max((i for i in range(len(p)) if cond(p[i])), key=lambda i: (len(p[i]), -i))
-    items = []
-    de = longest('de')
-    for f in FONT_IDS:
-        if res['de'][f]['fits']:
-            items.append(('de', f, de))
-    oclock = longest('en', lambda s: gen_lang.RSQUO in s)
-    items.append(('en', 'gothic_bold', oclock))
-    bitham = [f for f in ('bitham_black', 'bitham_bold', 'bitham_light') if res['en'][f]['fits']]
-    items.append(('en', (bitham or ['bitham_black'])[0], oclock))
-    fr = longest('fr')
-    items += [('fr', 'gothic', fr), ('fr', 'gothic_bold', fr)]
-    return items
-
-
-def screens(platforms, outdir, tmp):
-    fit = json.loads(RESULTS.read_text())
-    outdir.mkdir(parents=True, exist_ok=True)
-    index_file = outdir / 'index.json'
-    index = json.loads(index_file.read_text()) if index_file.exists() else []
-    for platform in platforms:
-        items = screen_items(platform, fit)
-        proj = make_variant(tmp / platform, showcase=items)
-        emu = Emulator(proj, platform, tmp / f'{platform}-screens.log')
-        index = [e for e in index if e['platform'] != platform]
-        try:
-            for n, (lang, font, i) in enumerate(items):
-                m = emu.wait(rf'SHOT {n} \w\w \w+ \d+ size=(-?\d+)', 60)
-                if not m:
-                    sys.exit(f'{platform}: no SHOT {n}; log in {emu.logfile}')
-                time.sleep(1)
-                name = f'{platform}-{n:02d}-{lang}-{font}.png'
-                emu.pebble('screenshot', '--no-open', str(outdir / name))
-                index.append({'file': name, 'platform': platform, 'lang': lang, 'font': font,
-                              'phrase': i, 'text': phrases(lang)[i], 'size': int(m.group(1)),
-                              'offered': fit['platforms'][platform]['results'][lang][font]['fits']})
-                emu.pebble('emu-tap')
-        finally:
-            emu.close()
-        index.sort(key=lambda e: (gen_lang.PLATFORMS.index(e['platform']), e['file']))
-        index_file.write_text(json.dumps(index, indent=1, ensure_ascii=False) + '\n')
+def dumps(value, depth=0):
+    """JSON for fit_results.json: nested objects one key per line, down to one
+    line per platform, language and font."""
+    if depth >= 5 or not isinstance(value, dict) or not value:
+        return json.dumps(value, sort_keys=True)
+    pad = ' ' * (depth + 1)
+    items = [f'{pad}{json.dumps(k)}: {dumps(v, depth + 1)}' for k, v in sorted(value.items())]
+    return '{\n' + ',\n'.join(items) + '\n' + ' ' * depth + '}'
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('platforms', nargs='*', default=gen_lang.PLATFORMS)
-    ap.add_argument('--screens', type=Path, metavar='DIR')
+    ap.add_argument('--locale-test', action='store_true',
+                    help='build the face with tools/c/locale_test.c into build/locale-test.pbw')
     args = ap.parse_args()
     with tempfile.TemporaryDirectory(prefix='fitcheck-') as t:
         tmp = Path(t)
-        if args.screens:
-            screens(args.platforms, args.screens.resolve(), tmp)
+        if args.locale_test:
+            proj = make_variant(tmp, locale_test=True)
+            out = ROOT / 'build' / 'locale-test.pbw'
+            out.parent.mkdir(exist_ok=True)
+            shutil.copy(next((proj / 'build').glob('*.pbw')), out)
+            print(f'wrote {out.relative_to(ROOT)}; install it with '
+                  f'pebble install --emulator PLATFORM {out.relative_to(ROOT)}')
             return
         proj = make_variant(tmp)
         fit = json.loads(RESULTS.read_text()) if RESULTS.exists() else {'platforms': {}}
@@ -228,7 +211,7 @@ def main():
         fit['platforms'] = {p: fit['platforms'][p] for p in gen_lang.PLATFORMS
                             if p in fit['platforms']}
         fit['sdk'] = run('pebble', 'sdk', 'list', cwd=ROOT).stdout.split('\n')[1].strip()
-        RESULTS.write_text(json.dumps(fit, indent=1, sort_keys=True) + '\n')
+        RESULTS.write_text(dumps(fit) + '\n')
 
 
 if __name__ == '__main__':

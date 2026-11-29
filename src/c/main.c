@@ -28,14 +28,14 @@
 //   lang.c      phrase number -> text, in the watch's language
 //   font.c      text -> font size and line breaks that fit the screen; drawing
 //   config.h    build switches; lang_table.h: tables made by tools/gen_lang.py
-// fitcheck.c is a measuring tool, compiled only into development builds.
+// Development-only versions of the app (a font measuring tool, a locale test)
+// are not here: they are in tools/c/, and tools/fitcheck.py builds them.
 
 // #include pastes another file in here. A header (.h) declares what a .c file
 // offers: names of functions and types, without their code, so that other
 // files can use them. <...> is the Pebble SDK; "..." are this project's files.
 #include <pebble.h>
 #include "config.h"
-#include "fitcheck.h"
 #include "font.h"
 #include "fuzzy.h"
 #include "lang.h"
@@ -43,10 +43,6 @@
 
 // A check made by the compiler: the build stops with this message if false.
 _Static_assert(FUZZY_PHRASE_COUNT == LANG_PHRASE_COUNT, "fuzzy.h and lang_table.h disagree");
-
-// Everything from here to the matching #endif is the watch face. A FIT_CHECK
-// build (config.h) leaves it out and runs the measuring tool instead.
-#ifndef FIT_CHECK
 
 // The app's state. Outside a function, `static` means "private to this file":
 // no other .c file can use these names. Such variables live as long as the
@@ -67,32 +63,6 @@ static int s_phrase;
 static FontId s_font;     // the font in use, after the runtime guard
 static GRect s_area;      // unobstructed part of the screen
 static FontLayout s_layout;  // what prv_draw() draws: font, position, text
-
-#ifdef LOCALE_TEST
-// The emulators cannot change their language, so this build takes the
-// locale from a list instead, advancing on each tap (`pebble emu-tap`).
-// Everything after prv_system_locale() is the release code path.
-static const char *const TEST_LOCALES[] = {
-  "en_US", "de_DE", "fr_FR", "es_ES", "it_IT", "pt_PT", "zh_CN", "nl_NL",
-};
-static unsigned s_test_locale;
-
-static const char *prv_system_locale(void) {
-  return TEST_LOCALES[s_test_locale];
-}
-
-static void prv_tap(AccelAxisType axis, int32_t direction) {
-  (void)axis;
-  (void)direction;
-  s_test_locale = (s_test_locale + 1) % ARRAY_LENGTH(TEST_LOCALES);
-  LOG("LOCALE_TEST %s", TEST_LOCALES[s_test_locale]);
-}
-#else
-// The watch's language setting, such as "en_US" or "de_DE".
-static const char *prv_system_locale(void) {
-  return i18n_get_system_locale();
-}
-#endif
 
 // The part of the screen not covered by Timeline Quick View (a preview of the
 // next calendar event that the OS can slide over the bottom of the screen).
@@ -139,7 +109,7 @@ static void prv_layout(void) {
 // promises that this function only reads it. t->tm_hour reads the field
 // tm_hour of the struct that t points to.
 static void prv_refresh(const struct tm *t, bool force) {
-  const char *locale = prv_system_locale();
+  const char *locale = i18n_get_system_locale();  // the watch's language, such as "de_DE"
   // strncmp() compares at most 2 characters and returns 0 if they are equal
   if (force || strncmp(locale, s_locale, 2) != 0) {
     strncpy(s_locale, locale, 2);  // s_locale[2] is never written, so stays '\0'
@@ -230,17 +200,11 @@ static void prv_init(void) {
     .did_change = prv_area_changed,
   }, NULL);
 #endif
-#ifdef LOCALE_TEST
-  accel_tap_service_subscribe(prv_tap);
-#endif
   LOG("HEAP free=%u", (unsigned)heap_bytes_free());
 }
 
 // The reverse of prv_init(): cancel the events, then free the memory.
 static void prv_deinit(void) {
-#ifdef LOCALE_TEST
-  accel_tap_service_unsubscribe();
-#endif
 #if HAS_UNOBSTRUCTED_AREA
   unobstructed_area_service_unsubscribe();
 #endif
@@ -249,15 +213,9 @@ static void prv_deinit(void) {
   window_destroy(s_window);  // s_layer is freed by prv_window_unload()
 }
 
-#endif  // !FIT_CHECK
-
 // Every C program starts in main(). Reaching its end returns 0: success.
 int main(void) {
-#ifdef FIT_CHECK
-  fitcheck_main();
-#else
   prv_init();
   app_event_loop();
   prv_deinit();
-#endif
 }

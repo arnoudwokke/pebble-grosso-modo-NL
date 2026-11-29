@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Quartz Calibrator
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Build switches. Release builds leave all of them off. tools/fitcheck.py
-// builds a temporary copy of the project with FIT_CHECK switched on.
+// Build switches. Release builds leave DEBUG_LOG off. The development-only
+// versions of the app (tools/c/) are built by tools/fitcheck.py, which
+// switches on what they need in a temporary copy of the project.
 //
 // Lines that start with # are for the preprocessor, which edits the source
 // text before the compiler reads it: #define gives a name (a "macro") to a
@@ -14,10 +15,8 @@
 
 #include <pebble.h>
 
-// To switch one on, remove the // in front of its #define.
+// To switch it on, remove the // in front of the #define.
 // #define DEBUG_LOG    // APP_LOG output: heap, locale, settings, each phrase shown
-// #define LOCALE_TEST  // locale from a fixed list, next one on each accelerometer tap
-// #define FIT_CHECK    // measure every phrase in every font instead of showing the time
 
 // PBL_API_EXISTS() expands to defined(), which GCC flags under -Wextra
 // (-Wexpansion-to-defined). This is how the SDK means it to be used, so the
@@ -30,10 +29,6 @@
 #define HAS_UNOBSTRUCTED_AREA 0
 #endif
 #pragma GCC diagnostic pop
-
-#if (defined(FIT_CHECK) || defined(LOCALE_TEST)) && !defined(DEBUG_LOG)
-#define DEBUG_LOG
-#endif
 
 // LOG("format", values...) writes a line to the app log (`pebble logs`), with
 // printf-style placeholders: %d for an int, %s for a string. `...` and
