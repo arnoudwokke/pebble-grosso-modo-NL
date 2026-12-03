@@ -24,10 +24,10 @@ builds one in a temporary copy of the project:
 
 Each emulator's log is kept in build/fitcheck-WATCH.log. The check stops
 at the first app fault. A fault whose PC lies outside the app is in the
-firmware; the SDK has its symbols:
+firmware; the SDK has its symbols, in sdk-core/pebble/WATCH/qemu/WATCH_sdk_debug.elf
+(on Linux the SDK is in ~/.local/share/pebble-sdk/SDKs/current/):
 
-  arm-none-eabi-addr2line -f -e \\
-    ~/.local/share/pebble-sdk/SDKs/current/sdk-core/pebble/WATCH/qemu/WATCH_sdk_debug.elf PC
+  arm-none-eabi-addr2line -f -e .../WATCH_sdk_debug.elf PC
 
 Takes 2½ to 5 minutes per emulator with a 144 or 180 px screen, about 12 on
 emery and 14 on gabbro.

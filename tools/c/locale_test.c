@@ -18,6 +18,8 @@ static unsigned s_index;
 static bool s_listening;
 
 static void prv_tap(AccelAxisType axis, int32_t direction) {
+  (void)axis;       // which way the watch was tapped does not matter
+  (void)direction;
   s_index = (s_index + 1) % ARRAY_LENGTH(LOCALES);
   LOG("LOCALE_TEST %s", LOCALES[s_index]);
 }

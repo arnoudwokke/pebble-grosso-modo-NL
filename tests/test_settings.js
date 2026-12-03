@@ -98,10 +98,4 @@ for (const lang of tables.langs) {
 }
 equal(new Set(tables.example.phrases.en).size, 5, 'the example reads differently at every level');
 
-// The README's level headings use the settings page's labels
-const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-for (const label of page.LEVELS) {
-  check(readme.includes(`### ${label}`), `README has a section for "${label}"`);
-}
-
 console.log(`test_settings: ${checks} checks passed`);

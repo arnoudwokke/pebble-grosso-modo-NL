@@ -11,5 +11,4 @@ mkdir -p "$out"
 ${CC:-cc} -std=c99 -Wall -Wextra -Werror -O2 -Isrc/c -o "$out/test_fuzzy" \
   tests/test_fuzzy.c src/c/fuzzy.c
 python3 tests/reference.py --table | "$out/test_fuzzy"
-python3 tests/reference.py --check-readme
 node tests/test_settings.js

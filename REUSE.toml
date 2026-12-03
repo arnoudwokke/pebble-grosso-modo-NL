@@ -4,12 +4,17 @@
 # Licensing for files that cannot carry a header (REUSE 3.3).
 version = 1
 
-# Generated and data files of this project
+# Generated and data files of this project. The menu icon is drawn by
+# tools/gen_lang.py with two letters of EB Garamond, and the screenshots are
+# taken by tools/screenshots.py; they are pictures of text, not a font, so the
+# font's license (OFL) does not cover them.
 [[annotations]]
 path = [
   "package.json",
   "package-lock.json",
   "resources/layout/*.bin",
+  "resources/images/menu_icon.png",
+  "screenshots/**",
 ]
 SPDX-FileCopyrightText = "2026 Quartz Calibrator"
 SPDX-License-Identifier = "AGPL-3.0-or-later"

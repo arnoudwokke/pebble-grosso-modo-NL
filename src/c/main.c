@@ -5,7 +5,9 @@
 //
 // Every minute: re-check the watch language (it can change while the face
 // runs), compute the phrase index, and read and redraw the phrase only if the
-// phrase or the language changed. Otherwise a tick costs a few compares.
+// phrase or the language changed. Otherwise a tick costs a few compares. When
+// Timeline Quick View opens or closes, the phrase is redrawn in the new free
+// area.
 //
 // How a Pebble app runs (start reading here):
 //

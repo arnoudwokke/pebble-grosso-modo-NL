@@ -14,6 +14,13 @@
 // The watch only reads and draws: it never measures text. Every position was
 // computed on the computer from the same glyphs (tools/fitcheck.py checks on
 // the emulators that the watch draws exactly those pixels).
+//
+// layout_read() checks a record completely before handing it out: the size
+// index, the number of lines, and that each line lies inside the phrase.
+// layout_draw() copies bytes of the phrase by those numbers, so a wrong one
+// would read or write memory outside the arrays (C does not check array
+// bounds). tools/gen_lang.py never writes a bad record; if one ever reached
+// the watch, the phrase would simply not be drawn.
 #include "layout.h"
 
 #define RECORD_HEAD 2  // bytes before the lines
@@ -39,7 +46,18 @@ static int16_t prv_int16(const uint8_t *bytes) {
   return (int16_t)(bytes[0] | (bytes[1] << 8));
 }
 
+// Copies `length` bytes of the resource, from byte `offset` on, into `bytes`.
+// resource_load_byte_range() returns how many bytes it copied: fewer than
+// asked if the resource ends sooner. False then, and `bytes` must not be used.
+static bool prv_load(ResHandle res, uint32_t offset, uint8_t *bytes, size_t length) {
+  return resource_load_byte_range(res, offset, bytes, length) == length;
+}
+
 void layout_read(LangId lang, int index, bool obstructed, Layout *out) {
+  // Start with an empty layout, which draws nothing. Each `return` below
+  // leaves it so; only a complete, valid record fills it in.
+  *out = (Layout){0};
+
   ResHandle res = resource_get_handle(RESOURCE_ID_LAYOUT);
   // The record's number in the table. A watch without Quick View layouts
   // (LAYOUT_AREAS 1) uses the full-screen one in every case.
@@ -47,27 +65,42 @@ void layout_read(LangId lang, int index, bool obstructed, Layout *out) {
   const int entry = (area * LANG_COUNT + lang) * LANG_PHRASE_COUNT + index;
 
   uint8_t bytes[RECORD_LINE * LAYOUT_LINES_MAX];
-  resource_load_byte_range(res, 2 * entry, bytes, 2);
+  if (!prv_load(res, 2 * entry, bytes, 2)) {
+    return;
+  }
   const uint32_t offset = bytes[0] | (bytes[1] << 8);
 
-  resource_load_byte_range(res, offset, bytes, RECORD_HEAD);
-  out->size = bytes[0];
-  // Never more lines than `lines` has room for
-  out->line_count = bytes[1] < LAYOUT_LINES_MAX ? bytes[1] : LAYOUT_LINES_MAX;
-
-  resource_load_byte_range(res, offset + RECORD_HEAD, bytes, RECORD_LINE * out->line_count);
-  for (int i = 0; i < out->line_count; i++) {
+  if (!prv_load(res, offset, bytes, RECORD_HEAD)) {
+    return;
+  }
+  const uint8_t size = bytes[0];
+  const uint8_t line_count = bytes[1];
+  // ARRAY_LENGTH() (from the SDK) is the number of elements of an array.
+  // || stops at the first true part, so the lines are read only if the
+  // first two checks pass.
+  if (size >= ARRAY_LENGTH(LAYOUT_FONT_SIZES) || line_count > LAYOUT_LINES_MAX
+      || !prv_load(res, offset + RECORD_HEAD, bytes, RECORD_LINE * line_count)) {
+    return;
+  }
+  for (int i = 0; i < line_count; i++) {
     const uint8_t *b = &bytes[RECORD_LINE * i];  // the address of this line's first byte
+    // The line's bytes must lie inside the phrase, which has room for
+    // LANG_PHRASE_MAX - 1 bytes before its '\0'.
+    if (b[0] + b[1] > LANG_PHRASE_MAX - 1) {
+      return;
+    }
     out->lines[i] = (LayoutLine){
       .start = b[0], .length = b[1], .x = prv_int16(&b[2]), .baseline = prv_int16(&b[4]),
     };
   }
+  out->size = size;
+  out->line_count = line_count;
 }
 
 void layout_draw(GContext *ctx, const Layout *layout, const char *text) {
-  // ARRAY_LENGTH() (from the SDK) is the number of elements of an array
-  if (layout->size >= ARRAY_LENGTH(LAYOUT_FONT_SIZES)) {
-    return;
+  // layout_read() checked every number in `layout`, so they are used as they are.
+  if (layout->line_count == 0) {
+    return;  // nothing to draw, and no font to load for it
   }
   if (!s_fonts[layout->size]) {
     // Custom fonts come from the app's resources, made by `pebble build` from
@@ -82,10 +115,9 @@ void layout_draw(GContext *ctx, const Layout *layout, const char *text) {
   char line[LANG_PHRASE_MAX];
   for (int i = 0; i < layout->line_count; i++) {
     const LayoutLine *l = &layout->lines[i];
-    if (l->start + l->length > LANG_PHRASE_MAX - 1) {
-      continue;  // would not fit in `line` with its '\0'
-    }
-    // Copy the line's bytes and end them with '\0', making a C string
+    // Copy the line's bytes and end them with '\0', making a C string.
+    // memcpy(to, from, n) copies n bytes; `text + l->start` is the address
+    // l->start bytes after the start of the phrase.
     memcpy(line, text + l->start, l->length);
     line[l->length] = '\0';
     // The firmware puts a line's baseline one font size below the top of its
