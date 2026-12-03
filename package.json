@@ -1,5 +1,5 @@
 {
-  "name": "pebble-relaxed-time",
+  "name": "pebble-grosso-modo",
   "author": "Quartz Calibrator",
   "version": "1.0.0",
   "keywords": [
@@ -10,7 +10,7 @@
     "@rebble/clay": "^1.1.0"
   },
   "pebble": {
-    "displayName": "Relaxed time",
+    "displayName": "Grosso Modo",
     "uuid": "f31b7b99-1569-4c08-b48e-eaab9d84bdbf",
     "sdkVersion": "3",
     "enableMultiJS": true,
@@ -30,8 +30,7 @@
       "configurable"
     ],
     "messageKeys": [
-      "FUZZINESS",
-      "FONT"
+      "FUZZINESS"
     ],
     "resources": {
       "media": [
@@ -64,6 +63,226 @@
           "type": "raw",
           "name": "LANG_PT",
           "file": "lang/pt.bin"
+        },
+        {
+          "type": "raw",
+          "name": "LAYOUT",
+          "file": "layout/layout.bin"
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_64",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !'\\-1ABCDEFGHIJLMNOPQSTUVWZabcdefghijklmnopqrstuvwxyz\u00a1\u00e3\u00e4\u00e7\u00e9\u00ea\u00ed\u00ee\u00f1\u00f6\u00fb\u00fc\u2019]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_60",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !'\\-1ABCDEFHILMNOPQSTUVWZabcdefghijklmnopqrstuvwxyz\u00a1\u00e0\u00e7\u00e9\u00ed\u00f1\u00f6\u00fc\u2019]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_56",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !\\-ABCDEFHILMNPQSTVWZabcdefghijklmnopqrstuvwxyz\u00a0\u00a1\u00e0\u00e4\u00e7\u00e9\u00ea\u00f6\u00fc\u2019]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_52",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ '\\-ABCDEFHILMNOPQSTUVWZabcdefghijklmnopqrstuvwxyz\u00e8\u00e9\u00ea\u00ed\u00f6\u00fc]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_51",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ 'ACDEFGHJLMNOPSTUVZabcdefghiklmnopqrstuvwxyz\u00e3\u00e4\u00e9\u00ea\u00ee\u00f6\u00fb\u00fc\u2019]",
+          "targetPlatforms": [
+            "aplite",
+            "basalt",
+            "chalk",
+            "diorite",
+            "flint"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_48",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !'\\-1ABCDFHILMNOPQSTUVWZabcdefghijklmnopqrstuvwxyz\u00a0\u00e0\u00e7\u00e8\u00e9\u00ea\u00ed\u00f6\u00fc]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_47",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !'ACDEFGHILMNOPQSTUVWZabcdefghiklmnopqrstuvwxyz\u00a1\u00e3\u00e4\u00e7\u00ea\u00ed\u00f1\u00f6\u00fb\u00fc\u2019]",
+          "targetPlatforms": [
+            "aplite",
+            "basalt",
+            "chalk",
+            "diorite",
+            "flint"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_44",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !'\\-ACDFHLMNOQSTUWZacdefghiklmnopqrstuvwxyz\u00a0\u00ea\u00fc]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_43",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !'\\-1ABCDEFHLMNOPQSTUVWZabcdefghijklmnopqrstuvwxyz\u00a1\u00e7\u00e9\u00ed\u00f6\u00fc]",
+          "targetPlatforms": [
+            "aplite",
+            "basalt",
+            "chalk",
+            "diorite",
+            "flint"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_40",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ '\\-ACDHLMNOPQSTUVabcdefghilmnopqrstuvwxyz\u00e8\u00e9\u00ea]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_39",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !'\\-ABCDEFHILMNPQSTWZabcdefghijklmnopqrstuvwxyz\u00e0\u00e9\u00ed\u00f1\u00f6\u00fc]",
+          "targetPlatforms": [
+            "aplite",
+            "basalt",
+            "chalk",
+            "diorite",
+            "flint"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_36",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !'\\-CDFLMNOQSTUVWacdefghijlmnopqrstuvwxyz\u00e8\u00e9\u00ea]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_35",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !\\-ABCDEFHILMNOPQSTUWZabcdefghijklmnopqrstuvwxyz\u00a0\u00e0\u00e8\u00e9\u00ea\u00ed\u00f6\u00fc]",
+          "targetPlatforms": [
+            "aplite",
+            "basalt",
+            "chalk",
+            "diorite",
+            "flint"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_32",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !\\-AFNPSVWacdefghilmnopqrstuz\u00e7\u00ea]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_31",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !'\\-ACDFHLMNOQSTUVWZabcdefghijklmnopqrstuvwxyz\u00a0\u00e8\u00e9\u00ea\u00fc]",
+          "targetPlatforms": [
+            "aplite",
+            "basalt",
+            "chalk",
+            "diorite",
+            "flint"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_28",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[!\\-AFNPSWacdefghilmnoqstu\u00e7]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_27",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !'\\-ALMNPQTVWabcdefghilmnopqrstuvwxyz\u00ea]",
+          "targetPlatforms": [
+            "aplite",
+            "basalt",
+            "chalk",
+            "diorite",
+            "flint"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_23",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[\\ !\\-ACDFMNOPQSTUVWacdefghilmnopqrstuvz\u00e7\u00ea]",
+          "targetPlatforms": [
+            "aplite",
+            "basalt",
+            "chalk",
+            "diorite",
+            "flint"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "FONT_GARAMOND_19",
+          "file": "fonts/EBGaramond-Medium.ttf",
+          "characterRegex": "[!\\-AFNPSWacdefghilmnoqstu\u00e7]",
+          "targetPlatforms": [
+            "aplite",
+            "basalt",
+            "diorite",
+            "flint"
+          ]
         }
       ]
     }

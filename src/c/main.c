@@ -1,16 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Quartz Calibrator
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Relaxed time: the time in words, after KDE Plasma's Fuzzy Clock.
+// Grosso Modo: the time in words, after KDE Plasma's Fuzzy Clock.
 //
 // Every minute: re-check the watch language (it can change while the face
-// runs), compute the phrase index, and lay out and redraw only if the
-// phrase, language or font changed. Otherwise a tick costs a few compares.
+// runs), compute the phrase index, and read and redraw the phrase only if the
+// phrase or the language changed. Otherwise a tick costs a few compares.
 //
 // How a Pebble app runs (start reading here):
 //
-//   main()  ->  prv_init()        create the window, load the settings, lay
-//                                 out the first phrase, ask for events
+//   main()  ->  prv_init()        create the window, load the settings, read
+//                                 the first phrase, ask for events
 //           ->  app_event_loop()  sleep until the OS has an event, call the
 //                                 function registered for it, sleep again;
 //                                 returns when the user leaves the face
@@ -26,19 +26,19 @@
 //   settings.c  the user's choices: load, save, receive from the phone
 //   fuzzy.c     time -> number of the phrase to show
 //   lang.c      phrase number -> text, in the watch's language
-//   font.c      text -> font size and line breaks that fit the screen; drawing
+//   layout.c    phrase number -> font size, lines and their places; drawing
 //   config.h    build switches; lang_table.h: tables made by tools/gen_lang.py
-// Development-only versions of the app (a font measuring tool, a locale test)
-// are not here: they are in tools/c/, and tools/fitcheck.py builds them.
+// Development-only versions of the app (a drawing check, a locale test) are
+// not here: they are in tools/c/, and tools/fitcheck.py builds them.
 
 // #include pastes another file in here. A header (.h) declares what a .c file
 // offers: names of functions and types, without their code, so that other
 // files can use them. <...> is the Pebble SDK; "..." are this project's files.
 #include <pebble.h>
 #include "config.h"
-#include "font.h"
 #include "fuzzy.h"
 #include "lang.h"
+#include "layout.h"
 #include "settings.h"
 
 // A check made by the compiler: the build stops with this message if false.
@@ -57,11 +57,14 @@ static Settings s_settings;   // the user's choices, kept up to date by settings
 
 static LangId s_lang;         // the language shown (LangId: see lang_table.h)
 static int s_phrase;          // the number of the phrase shown (see fuzzy.h)
-static FontId s_font;         // the font in use, after the runtime guard
 // A GRect is a rectangle in pixels: .origin (x and y of its top-left corner)
 // and .size (w and h). x grows to the right, y grows downwards.
 static GRect s_area;          // unobstructed part of the screen
-static FontLayout s_layout;   // what prv_draw() draws: font, position, text
+
+// A C string is an array of characters (`char`) that ends with a zero byte,
+// written '\0', which marks where the text stops: "Lunch" takes six bytes.
+static char s_text[LANG_PHRASE_MAX];  // the phrase shown, room for the longest one
+static Layout s_layout;               // its size, lines and their places
 
 // The part of the screen not covered by Timeline Quick View (a preview of the
 // next calendar event that the OS can slide over the bottom of the screen).
@@ -75,34 +78,19 @@ static GRect prv_unobstructed_area(void) {
 #endif
 }
 
-// The saved font if it is offered for this language on this display, else
-// the default. The saved choice is kept, so switching back restores it.
-//
-// `valid` has one bit per font (see lang_table.h). `1u << saved` is a number
-// with only bit number `saved` set (1u is an unsigned 1), and `valid & ...`
-// is non-zero, so true, if that bit is also set in `valid`.
-// `a ? b : c` means: b if a is true, else c.
-static FontId prv_font_for(LangId lang) {
-  const FontId saved = font_from_id(s_settings.font);
-  const uint8_t valid = font_valid_mask(lang, layer_get_bounds(s_layer));
-  return saved != FONT_COUNT && (valid & (1u << saved)) ? saved : FONT_DEFAULT;
-}
-
-// Reads the current phrase, lays it out, and asks the OS to redraw the
+// Reads the current phrase and its layout, and asks the OS to redraw the
 // screen. The drawing itself happens later, in prv_draw().
 //
-// A C string is an array of characters (`char`) that ends with a zero byte,
-// written '\0', which marks where the text stops: "Lunch" takes six bytes.
-// `text` below is such an array. It is a local variable, so it exists only
-// while this function runs; font_layout() copies what it needs to keep.
+// The layout depends on the free area: there is one for the full screen and
+// one for the area above Timeline Quick View. While Quick View covers part of
+// the screen, the free area is less high than the screen.
 static void prv_layout(void) {
-  char text[LANG_PHRASE_MAX];  // room for the longest phrase in any language
-  lang_read_phrase(s_lang, s_phrase, font_has_rsquo(s_font), text);
-  // &s_layout is the address of s_layout, so that font_layout() can fill it in.
-  const int size = font_layout(s_font, text, s_area, layer_get_bounds(s_layer), &s_layout);
-  LOG("SHOW %.2s %d %s size=%d \"%s\"", LANG_CODES[s_lang], s_phrase, FONT_IDS[s_font], size,
-      text);
-  (void)size;  // only LOG() uses `size`; this keeps release builds free of "unused" warnings
+  lang_read_phrase(s_lang, s_phrase, s_text);
+  const bool obstructed = s_area.size.h < layer_get_bounds(s_layer).size.h;
+  // &s_layout is the address of s_layout, so that layout_read() can fill it in.
+  layout_read(s_lang, s_phrase, obstructed, &s_layout);
+  LOG("SHOW %.2s %d %dpx %d lines \"%s\"", LANG_CODES[s_lang], s_phrase,
+      LAYOUT_FONT_SIZES[s_layout.size], s_layout.line_count, s_text);
   layer_mark_dirty(s_layer);
 }
 
@@ -115,7 +103,7 @@ static void prv_layout(void) {
 // tm_hour of the struct that t points to.
 //
 // Most minutes nothing changes, and this function then costs only a little
-// arithmetic: the slow part, prv_layout(), runs only when the text changes.
+// arithmetic: reading and drawing a phrase happen only when it changes.
 static void prv_refresh(const struct tm *t, bool force) {
   // The watch's language, such as "de_DE". It is asked every minute because
   // it can change while the face runs (see DESIGN.md, Language).
@@ -124,8 +112,7 @@ static void prv_refresh(const struct tm *t, bool force) {
   if (force || lang != s_lang) {
     LOG("LOCALE %s -> %.2s", locale, LANG_CODES[lang]);
     s_lang = lang;
-    s_font = prv_font_for(lang);  // the fonts offered depend on the language
-    force = true;                 // new language or font: lay out again below
+    force = true;  // a new language: read the phrase again below
   }
   const int phrase = fuzzy_phrase_index(s_settings.fuzziness, t->tm_hour, t->tm_min, t->tm_wday);
   if (force || phrase != s_phrase) {
@@ -150,7 +137,7 @@ static void prv_tick(struct tm *tick_time, TimeUnits units_changed) {
 }
 
 #if HAS_UNOBSTRUCTED_AREA
-// After Timeline Quick View has opened or closed: lay out in the new area.
+// After Timeline Quick View has opened or closed: use the layout for the new area.
 static void prv_area_changed(void *context) {
   (void)context;
   const GRect area = prv_unobstructed_area();
@@ -162,13 +149,13 @@ static void prv_area_changed(void *context) {
 #endif
 
 // Called by the OS whenever s_layer has to be drawn: after layer_mark_dirty(),
-// and when the window first appears. It draws what prv_layout() prepared, so
-// drawing stays quick. The window's black background is already drawn.
-// `ctx`, the graphics context, is what every drawing call needs: it says
-// where the drawing goes and holds settings such as the text colour.
+// and when the window first appears. The window's black background is
+// already drawn. `ctx`, the graphics context, is what every drawing call
+// needs: it says where the drawing goes and holds settings such as the text
+// colour.
 static void prv_draw(Layer *layer, GContext *ctx) {
   (void)layer;
-  font_draw(ctx, &s_layout);
+  layout_draw(ctx, &s_layout, s_text);
 }
 
 // Called while window_stack_push() puts the window on screen. layer_create()
@@ -188,7 +175,7 @@ static void prv_window_unload(Window *window) {
 }
 
 // The order matters: the window (and so s_layer) and the settings must exist
-// before the first refresh, which lays out the first phrase.
+// before the first refresh, which reads the first phrase.
 static void prv_init(void) {
   s_window = window_create();
   window_set_background_color(s_window, GColorBlack);
@@ -221,6 +208,7 @@ static void prv_deinit(void) {
   tick_timer_service_unsubscribe();
   settings_deinit();
   window_destroy(s_window);  // s_layer is freed by prv_window_unload()
+  layout_deinit();           // the fonts
 }
 
 // Every C program starts in main(). Reaching its end returns 0: success.

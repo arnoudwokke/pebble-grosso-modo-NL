@@ -9,10 +9,22 @@ version = 1
 path = [
   "package.json",
   "package-lock.json",
-  "tools/fit_results.json",
+  "resources/layout/*.bin",
 ]
 SPDX-FileCopyrightText = "2026 Quartz Calibrator"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# The font: EB Garamond Medium, from github.com/octaviopardo/EBGaramond12
+# (fonts/ttf/EBGaramond-Medium.ttf at commit 106a4a6d, 2026-03-27), copied
+# without changes on 2026-12-03. The copyright lines are those of its OFL.txt.
+# The font resources that `pebble build` makes from it are under the same license.
+[[annotations]]
+path = "resources/fonts/EBGaramond-Medium.ttf"
+SPDX-FileCopyrightText = [
+  "2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)",
+  "2025 Deborah Khodanovich (RCS citation glyphs)",
+]
+SPDX-License-Identifier = "OFL-1.1"
 
 # The unchanged project template of the Pebble tool (pebble-tool, MIT)
 [[annotations]]

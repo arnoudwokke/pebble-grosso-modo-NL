@@ -5,13 +5,11 @@
 #pragma once
 
 #include <pebble.h>
-#include "lang_table.h"
 
 // A struct groups values under one name. `typedef struct {...} Settings;` lets
 // the code write `Settings` for this type.
 typedef struct {
-  uint8_t fuzziness;           // FUZZY_LEVEL_MIN … FUZZY_LEVEL_MAX (uint8_t: 0–255, one byte)
-  char font[FONT_ID_MAX + 1];  // stable font ID such as "gothic_bold"; + 1 for the '\0'
+  uint8_t fuzziness;  // FUZZY_LEVEL_MIN … FUZZY_LEVEL_MAX (uint8_t: 0–255, one byte)
 } Settings;
 
 // The type "pointer to a function that takes and returns nothing". settings.c

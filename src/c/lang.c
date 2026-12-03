@@ -24,27 +24,9 @@ LangId lang_from_locale(const char *locale) {
   return LANG_EN;
 }
 
-// UTF-8 writes U+2019 (’) as three bytes, E2 80 99, and U+0027 (') as one,
-// so the text only gets shorter and can be rewritten in place: `s` reads
-// ahead, `out` writes behind it. `char` may be signed, so each byte is read
-// as uint8_t (0–255) to compare it with 0xE2 and the others. As above, &&
-// stops at the first mismatch, so nothing after the '\0' is read.
-static void prv_rsquo_to_apostrophe(char *s) {
-  char *out = s;
-  while (*s) {  // *s is the character s points to; '\0', the end, counts as false
-    if ((uint8_t)s[0] == 0xE2 && (uint8_t)s[1] == 0x80 && (uint8_t)s[2] == 0x99) {
-      *out++ = '\'';  // write, then move `out` on by one
-      s += 3;
-    } else {
-      *out++ = *s++;
-    }
-  }
-  *out = '\0';
-}
-
 // A ResHandle is how the SDK refers to one resource; size_t is the unsigned
 // type C uses for sizes in bytes.
-void lang_read_phrase(LangId lang, int index, bool font_has_rsquo, char buf[LANG_PHRASE_MAX]) {
+void lang_read_phrase(LangId lang, int index, char buf[LANG_PHRASE_MAX]) {
   ResHandle res = resource_get_handle(LANG_RESOURCES[lang]);
   uint8_t offset[2];
   resource_load_byte_range(res, 2 * index, offset, sizeof(offset));
@@ -60,7 +42,4 @@ void lang_read_phrase(LangId lang, int index, bool font_has_rsquo, char buf[LANG
   }
   resource_load_byte_range(res, start, (uint8_t *)buf, length);
   buf[LANG_PHRASE_MAX - 1] = '\0';
-  if (lang == LANG_EN && !font_has_rsquo) {
-    prv_rsquo_to_apostrophe(buf);
-  }
 }

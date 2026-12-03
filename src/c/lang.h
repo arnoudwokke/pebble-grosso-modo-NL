@@ -10,10 +10,9 @@
 // The language for a locale such as "de_DE": its first two letters, else English.
 LangId lang_from_locale(const char *locale);
 
-// Reads phrase `index` of `lang` into `buf`. For English in a font without
-// U+2019, every U+2019 becomes U+0027.
+// Reads phrase `index` of `lang` into `buf`, as UTF-8 text ending in '\0'.
 //
 // C passes an array as the address of its first element, so `buf` points to
 // the caller's array, which this function fills in. The size in brackets
 // documents how large that array must be; C itself does not check it.
-void lang_read_phrase(LangId lang, int index, bool font_has_rsquo, char buf[LANG_PHRASE_MAX]);
+void lang_read_phrase(LangId lang, int index, char buf[LANG_PHRASE_MAX]);

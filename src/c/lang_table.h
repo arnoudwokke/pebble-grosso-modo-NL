@@ -15,7 +15,7 @@
 #define LANG_PHRASE_MAX 32
 
 // An enum names the numbers 0, 1, 2, ... in order, so the last name,
-// LANG_COUNT, is the number of languages. The same holds for FontId.
+// LANG_COUNT, is the number of languages.
 typedef enum {
   LANG_EN,
   LANG_FR,
@@ -40,67 +40,85 @@ static const uint32_t LANG_RESOURCES[LANG_COUNT] UNUSED = {
   RESOURCE_ID_LANG_PT,
 };
 
-typedef enum {
-  FONT_GOTHIC,
-  FONT_GOTHIC_BOLD,
-  FONT_BITHAM_BOLD,
-  FONT_BITHAM_LIGHT,
-  FONT_BITHAM_BLACK,
-  FONT_ROBOTO_CONDENSED,
-  FONT_DROID_SERIF,
-  FONT_COUNT,
-} FontId;
+// The layouts (RESOURCE_ID_LAYOUT, one file per watch) break a phrase into
+// at most this many lines.
+#define LAYOUT_LINES_MAX 5
 
-#define FONT_DEFAULT FONT_GOTHIC_BOLD
-#define FONT_ID_MAX 16
-
-// Stable IDs stored in the settings, in FontId order. `const char *const`:
-// pointers to read-only strings, in an array that is read-only too.
-static const char *const FONT_IDS[FONT_COUNT] UNUSED = {
-  "gothic",
-  "gothic_bold",
-  "bitham_bold",
-  "bitham_light",
-  "bitham_black",
-  "roboto_condensed",
-  "droid_serif",
+// Per watch; the SDK defines PBL_PLATFORM_<WATCH> when it compiles for it.
+// LAYOUT_AREAS: 1 if there are layouts for the full screen only, 2 if also
+// for the area above Timeline Quick View. LAYOUT_FONT_SIZES: the font sizes
+// in pixels, largest first; a layout names its size by its index here.
+// LAYOUT_FONT_RESOURCES: the font resource of each size.
+#if defined(PBL_PLATFORM_APLITE)
+#define LAYOUT_AREAS 1
+static const uint8_t LAYOUT_FONT_SIZES[] UNUSED = {51, 47, 43, 39, 35, 31, 27, 23, 19};
+static const uint32_t LAYOUT_FONT_RESOURCES[] UNUSED = {
+  RESOURCE_ID_FONT_GARAMOND_51,
+  RESOURCE_ID_FONT_GARAMOND_47,
+  RESOURCE_ID_FONT_GARAMOND_43,
+  RESOURCE_ID_FONT_GARAMOND_39,
+  RESOURCE_ID_FONT_GARAMOND_35,
+  RESOURCE_ID_FONT_GARAMOND_31,
+  RESOURCE_ID_FONT_GARAMOND_27,
+  RESOURCE_ID_FONT_GARAMOND_23,
+  RESOURCE_ID_FONT_GARAMOND_19,
 };
-
-#define FONT_SIZES_MAX 4
-// System font keys per FontId, largest size first. A row with fewer sizes
-// is filled up with NULL.
-static const char *const FONT_KEYS[FONT_COUNT][FONT_SIZES_MAX] UNUSED = {
-  {FONT_KEY_GOTHIC_28, FONT_KEY_GOTHIC_24, FONT_KEY_GOTHIC_18, FONT_KEY_GOTHIC_14},
-  {FONT_KEY_GOTHIC_28_BOLD, FONT_KEY_GOTHIC_24_BOLD, FONT_KEY_GOTHIC_18_BOLD, FONT_KEY_GOTHIC_14_BOLD},
-  {FONT_KEY_BITHAM_42_BOLD},
-  {FONT_KEY_BITHAM_42_LIGHT},
-  {FONT_KEY_BITHAM_30_BLACK},
-  {FONT_KEY_ROBOTO_CONDENSED_21},
-  {FONT_KEY_DROID_SERIF_28_BOLD},
+#elif defined(PBL_PLATFORM_BASALT) || defined(PBL_PLATFORM_DIORITE) || defined(PBL_PLATFORM_FLINT)
+#define LAYOUT_AREAS 2
+static const uint8_t LAYOUT_FONT_SIZES[] UNUSED = {51, 47, 43, 39, 35, 31, 27, 23, 19};
+static const uint32_t LAYOUT_FONT_RESOURCES[] UNUSED = {
+  RESOURCE_ID_FONT_GARAMOND_51,
+  RESOURCE_ID_FONT_GARAMOND_47,
+  RESOURCE_ID_FONT_GARAMOND_43,
+  RESOURCE_ID_FONT_GARAMOND_39,
+  RESOURCE_ID_FONT_GARAMOND_35,
+  RESOURCE_ID_FONT_GARAMOND_31,
+  RESOURCE_ID_FONT_GARAMOND_27,
+  RESOURCE_ID_FONT_GARAMOND_23,
+  RESOURCE_ID_FONT_GARAMOND_19,
 };
-
-// Fonts with U+2019; English uses U+0027 in the others
-#define FONT_HAS_RSQUO ((1u << FONT_GOTHIC) | (1u << FONT_GOTHIC_BOLD))
-
-// Measured displays: platforms the watch cannot tell apart share an entry.
-// Each valid[] value is a bitmask: bit n (the value 1 << n) is set if font n,
-// in FontId order, is offered. For example 0x23 is binary 0010 0011: bits
-// 0, 1 and 5 are set, so fonts 0, 1 and 5 are offered.
-typedef struct {
-  int16_t w, h;
-  bool round, unobstructed_api;
-  uint8_t valid[LANG_COUNT];  // bit FontId set: offered for that language
-} FontDisplay;
-
-#define FONT_DISPLAY_COUNT 5
-static const FontDisplay FONT_DISPLAYS[FONT_DISPLAY_COUNT] UNUSED = {
-  {144, 168, false, false, {0x23, 0x03, 0x23, 0x23, 0x23, 0x03}},  // aplite
-  {144, 168, false, true, {0x23, 0x03, 0x23, 0x23, 0x23, 0x03}},  // basalt, diorite, flint
-  {180, 180, true, true, {0x23, 0x03, 0x23, 0x23, 0x23, 0x03}},  // chalk
-  {200, 228, false, true, {0x73, 0x03, 0x23, 0x63, 0x63, 0x03}},  // emery
-  {260, 260, true, true, {0x63, 0x03, 0x23, 0x63, 0x63, 0x03}},  // gabbro
+#elif defined(PBL_PLATFORM_CHALK)
+#define LAYOUT_AREAS 1
+static const uint8_t LAYOUT_FONT_SIZES[] UNUSED = {51, 47, 43, 39, 35, 31, 27, 23};
+static const uint32_t LAYOUT_FONT_RESOURCES[] UNUSED = {
+  RESOURCE_ID_FONT_GARAMOND_51,
+  RESOURCE_ID_FONT_GARAMOND_47,
+  RESOURCE_ID_FONT_GARAMOND_43,
+  RESOURCE_ID_FONT_GARAMOND_39,
+  RESOURCE_ID_FONT_GARAMOND_35,
+  RESOURCE_ID_FONT_GARAMOND_31,
+  RESOURCE_ID_FONT_GARAMOND_27,
+  RESOURCE_ID_FONT_GARAMOND_23,
 };
-
-// Any other display: fonts valid on every measured one
-static const uint8_t FONT_VALID_ANY[LANG_COUNT] UNUSED = {0x23, 0x03, 0x23, 0x23, 0x23, 0x03};
-
+#elif defined(PBL_PLATFORM_EMERY)
+#define LAYOUT_AREAS 2
+static const uint8_t LAYOUT_FONT_SIZES[] UNUSED = {64, 60, 56, 52, 48, 44, 40, 36, 28};
+static const uint32_t LAYOUT_FONT_RESOURCES[] UNUSED = {
+  RESOURCE_ID_FONT_GARAMOND_64,
+  RESOURCE_ID_FONT_GARAMOND_60,
+  RESOURCE_ID_FONT_GARAMOND_56,
+  RESOURCE_ID_FONT_GARAMOND_52,
+  RESOURCE_ID_FONT_GARAMOND_48,
+  RESOURCE_ID_FONT_GARAMOND_44,
+  RESOURCE_ID_FONT_GARAMOND_40,
+  RESOURCE_ID_FONT_GARAMOND_36,
+  RESOURCE_ID_FONT_GARAMOND_28,
+};
+#elif defined(PBL_PLATFORM_GABBRO)
+#define LAYOUT_AREAS 2
+static const uint8_t LAYOUT_FONT_SIZES[] UNUSED = {64, 60, 56, 52, 48, 44, 40, 36, 32, 28};
+static const uint32_t LAYOUT_FONT_RESOURCES[] UNUSED = {
+  RESOURCE_ID_FONT_GARAMOND_64,
+  RESOURCE_ID_FONT_GARAMOND_60,
+  RESOURCE_ID_FONT_GARAMOND_56,
+  RESOURCE_ID_FONT_GARAMOND_52,
+  RESOURCE_ID_FONT_GARAMOND_48,
+  RESOURCE_ID_FONT_GARAMOND_44,
+  RESOURCE_ID_FONT_GARAMOND_40,
+  RESOURCE_ID_FONT_GARAMOND_36,
+  RESOURCE_ID_FONT_GARAMOND_32,
+  RESOURCE_ID_FONT_GARAMOND_28,
+};
+#else
+#error "tools/gen_lang.py has no layouts for this watch"
+#endif

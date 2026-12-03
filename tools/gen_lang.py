@@ -1,34 +1,45 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Quartz Calibrator
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Generate the phrase resources and font tables.
+"""Generate the phrase resources, the font sizes and the layout of every phrase.
 
 Inputs (committed):
-  resources/lang/<lang>.json  the 164 phrases of a language, one per line, in the
-                              order of fuzzy.c's phrase index: line N of every
-                              language says the same as line N of en.json
-  GLYPHS (below)              the characters each font has
-  tools/fit_results.json      measured on the emulators by tools/fitcheck.py
+  resources/lang/<lang>.json   the 164 phrases of a language, one per line, in the
+                               order of fuzzy.c's phrase index: line N of every
+                               language says the same as line N of en.json
+  resources/fonts/EBGaramond-Medium.ttf   the one font
+  WATCHES (below)              each watch's screen and largest font size
 
 Outputs (committed, so a build needs no Python):
-  resources/lang/<lang>.bin   uint16 LE offsets, then NUL-terminated UTF-8
-  src/c/lang_table.h          resource IDs, locales, fonts, valid-font masks
-  src/pkjs/tables.js          the same tables for the settings page, and
-                              its example phrases (EXAMPLE)
+  resources/lang/<lang>.bin             uint16 LE offsets, then NUL-terminated UTF-8
+  resources/layout/layout~<watch>.bin   per phrase: font size, lines and positions
+  package.json                          pebble.resources.media: phrases, layouts, fonts
+  src/c/lang_table.h                    languages; per watch, its font sizes
+  src/pkjs/tables.js                    languages and the settings page's examples
+  README.md                             the section between the "sizes" markers
 
   tools/gen_lang.py           regenerate
   tools/gen_lang.py --check   fail if any output differs from a fresh generation
+  tools/gen_lang.py --report  print the font sizes per watch (the README section)
 
-After changing a phrase: run this, then tools/fitcheck.py (does it still
-fit?), then this again (which fonts are offered).
+The glyphs come from the Pebble SDK's own font converter (fontgen.py, with
+FreeType): the code `pebble build` runs to make the font resources. So each
+layout computed here is exactly what the watch draws (tools/fitcheck.py checks
+that on the emulators). FreeType comes with the Python of the Pebble tool, and
+this script switches to that Python by itself.
 
-Python 3 only, no packages.
+After changing a phrase: run this, then tools/fitcheck.py.
 """
 
 import argparse
 import json
+import os
+import re
+import shutil
 import struct
 import sys
+from collections import Counter, namedtuple
+from itertools import product
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,71 +51,50 @@ PHRASES = 164  # per language, in the order of fuzzy.c's phrase index
 # Language order is the C enum order. English must be first: it is the fallback.
 LANGS = ['en', 'fr', 'de', 'es', 'it', 'pt']
 
-# Font choices, in settings-page order. Gothic sizes down from its first size.
-FONTS = [
-    ('gothic', 'Gothic', ['GOTHIC_28', 'GOTHIC_24', 'GOTHIC_18', 'GOTHIC_14']),
-    ('gothic_bold', 'Gothic Bold',
-     ['GOTHIC_28_BOLD', 'GOTHIC_24_BOLD', 'GOTHIC_18_BOLD', 'GOTHIC_14_BOLD']),
-    ('bitham_bold', 'Bitham 42 Bold', ['BITHAM_42_BOLD']),
-    ('bitham_light', 'Bitham 42 Light', ['BITHAM_42_LIGHT']),
-    ('bitham_black', 'Bitham 30 Black', ['BITHAM_30_BLACK']),
-    ('roboto_condensed', 'Roboto Condensed 21', ['ROBOTO_CONDENSED_21']),
-    ('droid_serif', 'Droid Serif 28 Bold', ['DROID_SERIF_28_BOLD']),
-]
-DEFAULT_FONT = 'gothic_bold'
-PLATFORMS = ['aplite', 'basalt', 'chalk', 'diorite', 'emery', 'flint', 'gabbro']
+FONT_FILE = 'fonts/EBGaramond-Medium.ttf'  # in resources/
+FONT_NAME = 'FONT_GARAMOND'                # resources are FONT_GARAMOND_<px>
+
+# Per watch: screen width and height in pixels; round or not; the height of the
+# area above Timeline Quick View (None: no Quick View; measured on the
+# emulators); the largest font size (None: the largest size at which every glyph
+# fits the watch's glyph cache, MAX_FONT_GLYPH_SIZE in the SDK).
+Watch = namedtuple('Watch', 'w h round quick_view max_size')
+WATCHES = {
+    'aplite': Watch(144, 168, False, None, None),
+    'basalt': Watch(144, 168, False, 117, None),
+    'chalk': Watch(180, 180, True, None, None),
+    'diorite': Watch(144, 168, False, 117, None),
+    'emery': Watch(200, 228, False, 169, 64),
+    'flint': Watch(144, 168, False, 117, None),
+    'gabbro': Watch(260, 260, True, 161, 64),
+}
+
+# The layout rules
+STEP = 4        # pixels between one font size and the next smaller one
+PAD_RECT = 4    # least distance of the ink from the edges of a rectangular screen
+PAD_ROUND = 8   # ... from the circle of a round screen and from the Quick View edge
+MIN_SIZE = 8    # no phrase may need a smaller size
+
+
+def line_gap(size):
+    """Empty pixel rows between the ink of one line and the next."""
+    return max(2, round(size * 0.06))
+
 
 # The settings page's example: what the face shows at this moment at each
 # fuzziness level, Wednesday 14:24 (wday as in struct tm, 0 = Sunday). It
-# reads differently at every level. tools/previews.py shows the level 1
-# phrase in each font.
+# reads differently at every level.
 EXAMPLE = {'wday': 3, 'hour': 14, 'minute': 24}
 
-
-def example_indices():
-    """The example's phrase index at each fuzziness level, 1 to 5."""
-    return [reference.timeString(level, EXAMPLE['hour'], EXAMPLE['minute'], EXAMPLE['wday'])
-            for level in range(1, reference.LEVELS + 1)]
+README = ROOT / 'README.md'
+README_BEGIN = '<!-- BEGIN sizes: generated by tools/gen_lang.py -->'
+README_END = '<!-- END sizes -->'
 
 # Header of the generated text files. REUSE-IgnoreStart
 GENERATED_HEADER = ('// SPDX-FileCopyrightText: 2026 Quartz Calibrator\n'
                     '// SPDX-License-Identifier: AGPL-3.0-or-later\n'
                     '// Generated by tools/gen_lang.py. Do not edit.')
 # REUSE-IgnoreEnd
-
-# The characters each font has, as Unicode code points in hexadecimal: single
-# ones and ranges. Read from the font files of PebbleOS (github.com/coredevices/
-# pebbleos, commit 79b02bb4): the PBF files of Gothic and Bitham, the character
-# lists of Roboto Condensed and Droid Serif. All sizes of a font have the same
-# set, and so do the firmware images of the emulators.
-GLYPHS = {
-    'gothic': ('0020-007E 00A0-00AC 00AE-00D6 00D8-017F 0192 01FC-01FF 0218-021B '
-               '02C6-02C7 02D8-02DD 03C0 2013-2014 2018-201A 201C-201E 2020-2022 2026 '
-               '2030 2039-203A 2044 20AC 2122 2126 2202 2206 220F 2211-2212 221A 221E '
-               '222B 2248 2260 2264-2265 25AF 25CA F6C3 FB01-FB02'),
-    'gothic_bold': ('0020-007E 00A0-00AC 00AE-00D6 00D8-017F 0192 01FC-01FF 0218-021B '
-                    '02C6-02C7 02D8-02DD 03C0 2013-2014 2018-201A 201C-201E 2020-2022 '
-                    '2026 2030 2039-203A 2044 20AC 2122 2126 2202 2206 220F 2211-2212 '
-                    '221A 221E 222B 2248 2260 2264-2265 25AF 25CA F6C3 FB01-FB02'),
-    'bitham_bold': ('0020-007E 00A0-00A3 00A9 00AB 00AE 00B0 00BB-00BF 00C1 00C3 00C7 '
-                    '00C9 00CD 00D1 00D3 00DA 00E0-00E1 00E4-00E5 00E7-00E9 00EC-00ED '
-                    '00F1-00F3 00F6 00F9-00FA 00FC-00FD 2026 25AF'),
-    'bitham_light': ('0020-007E 00A0-00A3 00A9 00AB 00AE 00B0 00BB-00BF 00C1 00C3 00C7 '
-                     '00C9 00CD 00D1 00D3 00DA 00E0-00E1 00E4-00E5 00E7-00E9 00EC-00ED '
-                     '00F1-00F3 00F6 00F9-00FA 00FC-00FD 2026 25AF'),
-    'bitham_black': ('0020-007E 00A0-00A3 00A9 00AB 00AE 00B0 00B5 00BB 00BF 00C1 00C3 '
-                     '00C7 00C9 00CD 00D1 00D3 00DA 00E0-00E1 00E4-00E5 00E7-00E9 '
-                     '00EC-00ED 00F1-00F3 00F6 00F9-00FA 00FC-00FD 2026 25AF'),
-    'roboto_condensed': ('0020-007E 00A0-00A3 00A9 00AB 00AE 00B0 00B5 00BB-00BF 00C1 '
-                         '00C3 00C7 00C9 00CD 00D1 00D3 00DA 00E0-00E1 00E4-00E5 '
-                         '00E7-00E9 00EC-00ED 00F1-00F3 00F6 00F9-00FA 00FC-00FD'),
-    'droid_serif': ('0020-007E 00A0-00A3 00A9 00AB 00AE 00B0 00B5 00BB-00BF 00C1 00C3 '
-                    '00C7 00C9 00CD 00D1 00D3 00DA 00E0-00E1 00E4-00E5 00E7-00E9 '
-                    '00EC-00ED 00F1-00F3 00F6 00F9-00FA 00FC-00FD'),
-}
-
-RSQUO = '’'
-APOSTROPHE = "'"
 
 
 def fail(msg):
@@ -116,7 +106,277 @@ def check(cond, msg):
         fail(msg)
 
 
-# --- phrases and glyphs ----------------------------------------------------
+# --- the Pebble SDK --------------------------------------------------------
+
+SDK_COMMON = Path.home() / '.local/share/pebble-sdk/SDKs/current/sdk-core/pebble/common'
+
+
+def use_pebble_python(script):
+    """Starts `script` again in the Pebble tool's Python if this Python lacks FreeType.
+
+    The tool is a script whose first line names its Python (#!/path/to/python).
+    """
+    try:
+        import freetype  # noqa: F401
+        return
+    except ImportError:
+        pass
+    python = None
+    pebble = shutil.which('pebble')
+    if pebble:
+        with open(os.path.realpath(pebble), 'rb') as f:
+            first = f.readline().decode('utf-8', 'replace')
+        if first.startswith('#!') and 'python' in Path(first[2:].split()[0]).name:
+            python = first[2:].split()[0]
+    if not python or os.path.realpath(python) == os.path.realpath(sys.executable):
+        sys.exit(f'{Path(script).name}: needs FreeType (freetype-py), which comes with '
+                 'the Pebble tool; install the Pebble tool')
+    os.execv(python, [python, str(Path(script).resolve()), *sys.argv[1:]])
+
+
+def sdk():
+    """The SDK's font converter and its table of watches (glyph cache, resource limit)."""
+    check(SDK_COMMON.is_dir(), f'no Pebble SDK in {SDK_COMMON}; run `pebble sdk install latest`')
+    for sub in ('tools/font', 'tools'):
+        if str(SDK_COMMON / sub) not in sys.path:
+            sys.path.insert(0, str(SDK_COMMON / sub))
+    import fontgen
+    from pebble_sdk_platform import pebble_platforms
+    return fontgen, pebble_platforms
+
+
+# --- glyphs ------------------------------------------------------------------
+
+# pixels: the ink, as (x, y) from the pen position and the top of the line;
+# box: (left, right, top, bottom) of the ink, inclusive, or None for a space;
+# cache: the bitmap's size in bytes, as the watch's glyph cache holds it.
+Glyph = namedtuple('Glyph', 'advance pixels box cache')
+
+
+class Font:
+    """One size of the font, glyph by glyph, as fontgen.py makes it for the watch.
+
+    The watch draws a glyph at its stored offsets from the pen, with the
+    baseline one font size below the top of the line, and moves the pen on by
+    the glyph's advance (Pebble fonts have no kerning).
+    """
+
+    def __init__(self, fontgen, size):
+        self.size = size
+        self.font = fontgen.Font(str(ROOT / 'resources' / FONT_FILE), size,
+                                 fontgen.MAX_GLYPHS, 1 << 16, False)
+        self.glyphs = {}
+        self.boxes = {}
+
+    def glyph(self, c):
+        if c not in self.glyphs:
+            index = self.font.face.get_char_index(ord(c))
+            check(index, f'{FONT_FILE} has no glyph for U+{ord(c):04X}')
+            data = self.font.glyph_bits(ord(c), index)
+            # header: width, height, left offset, top offset, advance; then the
+            # bitmap, row after row, as bits of little-endian 32-bit words
+            w, h, left, top, advance = struct.unpack_from('<BBbbb', data)
+            pixels = []
+            for i in range(w * h):
+                word = int.from_bytes(data[5 + 4 * (i // 32):9 + 4 * (i // 32)], 'little')
+                if word >> (i % 32) & 1:
+                    pixels.append((left + i % w, top + i // w))
+            box = None
+            if pixels:
+                xs, ys = [x for x, _ in pixels], [y for _, y in pixels]
+                box = (min(xs), max(xs), min(ys), max(ys))
+            self.glyphs[c] = Glyph(advance, pixels, box, (w * h + 7) // 8)
+        return self.glyphs[c]
+
+    def box(self, text):
+        """(left, right, top, bottom) of the ink of one line, from the pen and the line top."""
+        if text not in self.boxes:
+            x, box = 0, None
+            for c in text:
+                g = self.glyph(c)
+                if g.box:
+                    b = (x + g.box[0], x + g.box[1], g.box[2], g.box[3])
+                    box = b if box is None else (min(box[0], b[0]), max(box[1], b[1]),
+                                                 min(box[2], b[2]), max(box[3], b[3]))
+                x += g.advance
+            self.boxes[text] = box
+        return self.boxes[text]
+
+    def ink(self, text, pen_x, baseline):
+        """The pixels the watch sets for one line drawn at this pen and baseline."""
+        x, top = pen_x, baseline - self.size
+        for c in text:
+            g = self.glyph(c)
+            for px, py in g.pixels:
+                yield x + px, top + py
+            x += g.advance
+
+
+class Fonts:
+    """Every size of the font, each made once."""
+
+    def __init__(self, fontgen):
+        self.fontgen = fontgen
+        self.sizes = {}
+
+    def __call__(self, size):
+        if size not in self.sizes:
+            self.sizes[size] = Font(self.fontgen, size)
+        return self.sizes[size]
+
+    def cap(self, chars, cache_bytes):
+        """The largest size at which every glyph of `chars` fits the glyph cache."""
+        best = None
+        for size in range(MIN_SIZE, 128):
+            if all(self(size).glyph(c).cache <= cache_bytes for c in chars):
+                best = size
+            elif best is not None:
+                return best
+        return best
+
+
+# --- layout ------------------------------------------------------------------
+
+# size: font size in pixels; lines: (start, end, pen x, baseline) per line, start
+# and end as character positions in the phrase.
+Layout = namedtuple('Layout', 'size lines')
+
+
+def word_spans(phrase):
+    """(start, end) of each word: the text between spaces (U+0020 only).
+
+    A no-break space (U+00A0) or a hyphen never starts a new line. KDE's
+    trailing space in French ("Milieu de semaine ") is not drawn.
+    """
+    return [(m.start(), m.end()) for m in re.finditer('[^ ]+', phrase)]
+
+
+def arrangements(spans):
+    """Every way of breaking the words into lines, as (start, end) per line."""
+    for cuts in product((False, True), repeat=len(spans) - 1):
+        lines, first = [], spans[0][0]
+        for (_, end), (next_start, _), cut in zip(spans, spans[1:], cuts):
+            if cut:
+                lines.append((first, end))
+                first = next_start
+        lines.append((first, spans[-1][1]))
+        yield lines
+
+
+def inside_circle(watch, left, right, top, bottom):
+    """True if the pixels from (left, top) to (right, bottom) lie in the round screen's circle."""
+    cx, cy, r = watch.w / 2, watch.h / 2, watch.w / 2 - PAD_ROUND
+    return all((x - cx) ** 2 + (y - cy) ** 2 <= r * r
+               for x in (left, right + 1) for y in (top, bottom + 1))
+
+
+def place(font, phrase, lines, watch, area_h):
+    """The lines placed in the area, or None if they do not fit.
+
+    Lines are stacked by their own ink, line_gap() rows apart, and the block is
+    centred vertically. On a rectangular screen each line's ink starts PAD_RECT
+    from the left edge; on a round one each line is centred.
+    """
+    size = font.size
+    boxes = [font.box(phrase[s:e]) for s, e in lines]
+    tops = [0]  # top of each line, before centring
+    for above, below in zip(boxes, boxes[1:]):
+        tops.append(tops[-1] + above[3] + 1 + line_gap(size) - below[2])
+    first, last = tops[0] + boxes[0][2], tops[-1] + boxes[-1][3]
+    pad = PAD_ROUND if watch.round else PAD_RECT
+    height = last - first + 1
+    if height > area_h - 2 * pad:
+        return None
+    shift = (area_h - height) // 2 - first
+    placed = []
+    for (s, e), box, top in zip(lines, boxes, tops):
+        width = box[1] - box[0] + 1
+        top += shift
+        if watch.round:
+            pen = (watch.w - width) // 2 - box[0]
+            if not inside_circle(watch, pen + box[0], pen + box[1], top + box[2], top + box[3]):
+                return None
+        else:
+            if width > watch.w - 2 * pad:
+                return None
+            pen = pad - box[0]
+        placed.append((s, e, pen, top + size))
+    return placed
+
+
+def fit(font, phrase, watch, area_h):
+    """The phrase's layout in one font size, or None if no arrangement fits.
+
+    Of the arrangements that fit: the fewest lines; then the narrowest widest
+    line, which keeps the lines even.
+    """
+    best, best_key = None, None
+    for lines in arrangements(word_spans(phrase)):
+        placed = place(font, phrase, lines, watch, area_h)
+        if placed is None:
+            continue
+        widest = max(font.box(phrase[s:e])[1] - font.box(phrase[s:e])[0] for s, e, _, _ in placed)
+        key = (len(placed), widest)
+        if best_key is None or key < best_key:
+            best, best_key = placed, key
+    return Layout(font.size, best) if best else None
+
+
+# area: 0 = the full screen, 1 = the area above Timeline Quick View
+WatchLayouts = namedtuple('WatchLayouts', 'top areas sizes layouts')
+
+
+def watch_layouts(fonts, watch, cache_bytes, phrases):
+    """Every phrase's layout on one watch, in every area.
+
+    Each phrase gets the largest size of the ladder top, top - STEP, top - 2 STEP,
+    ... at which it fits. The ladder goes down until every phrase fits.
+    """
+    chars = sorted({c for l in LANGS for p in phrases[l] for c in p})
+    cap = fonts.cap(chars, cache_bytes)
+    top = watch.max_size or cap
+    check(top <= cap, f'{top} px is larger than the glyph cache allows ({cap} px)')
+    areas = [watch.h] + ([watch.quick_view] if watch.quick_view else [])
+    layouts = {}
+    pending = [(a, l, i) for a in range(len(areas)) for l in LANGS for i in range(PHRASES)]
+    size = top
+    while pending:
+        check(size >= MIN_SIZE, f'{len(pending)} phrases do not fit even at {MIN_SIZE} px, '
+              f'e.g. "{phrases[pending[0][1]][pending[0][2]]}"')
+        font, left = fonts(size), []
+        for key in pending:
+            layout = fit(font, phrases[key[1]][key[2]], watch, areas[key[0]])
+            if layout:
+                layouts[key] = layout
+            else:
+                left.append(key)
+        pending = left
+        size -= STEP
+    sizes = sorted({layout.size for layout in layouts.values()}, reverse=True)
+    return WatchLayouts(top, areas, sizes, layouts)
+
+
+def validate(fonts, watch, wl, phrases):
+    """Checks every layout again, line by line, against the rules in place()."""
+    pad = PAD_ROUND if watch.round else PAD_RECT
+    for (a, l, i), layout in wl.layouts.items():
+        phrase, font = phrases[l][i], fonts(layout.size)
+        where = f'{l} phrase {i} "{phrase}" ({layout.size} px, area {a})'
+        previous_bottom = None
+        for s, e, pen, baseline in layout.lines:
+            box = font.box(phrase[s:e])
+            left, right = pen + box[0], pen + box[1]
+            top, bottom = baseline - layout.size + box[2], baseline - layout.size + box[3]
+            check(pad <= top and bottom <= wl.areas[a] - 1 - pad, f'{where}: outside the area')
+            if watch.round:
+                check(inside_circle(watch, left, right, top, bottom), f'{where}: outside the circle')
+            else:
+                check(pad <= left and right <= watch.w - 1 - pad, f'{where}: outside the screen')
+            check(previous_bottom is None or top > previous_bottom + 1, f'{where}: lines touch')
+            previous_bottom = bottom
+
+
+# --- outputs -----------------------------------------------------------------
 
 def load_phrases():
     """The phrases of each language, from resources/lang/<lang>.json."""
@@ -125,92 +385,13 @@ def load_phrases():
         path = ROOT / 'resources' / 'lang' / f'{lang}.json'
         phrases = json.loads(path.read_text(encoding='utf-8'))
         check(isinstance(phrases, list) and len(phrases) == PHRASES
-              and all(isinstance(s, str) and s and '\0' not in s for s in phrases),
+              and all(isinstance(s, str) and s.strip(' ') and '\0' not in s for s in phrases),
               f'{path.name}: expected a list of {PHRASES} non-empty strings')
         tables[lang] = phrases
     return tables
 
 
-def render_text(lang, text, has_rsquo):
-    """The text the watch draws: English swaps U+2019 for U+0027 if the font lacks U+2019."""
-    if lang == 'en' and not has_rsquo:
-        return text.replace(RSQUO, APOSTROPHE)
-    return text
-
-
-def codepoints(ranges):
-    """'0020-007E 00A0' -> the set of code points 0x20 to 0x7E, and 0xA0."""
-    result = set()
-    for item in ranges.split():
-        first, _, last = item.partition('-')
-        result.update(range(int(first, 16), int(last or first, 16) + 1))
-    return result
-
-
-def glyph_table(tables):
-    """Per font: has U+2019, and per language: covers every codepoint (after substitution)."""
-    result = {}
-    for font_id, _, _ in FONTS:
-        have = codepoints(GLYPHS[font_id])
-        has_rsquo = ord(RSQUO) in have
-        langs = {}
-        for lang in LANGS:
-            needed = {ord(c) for s in tables[lang] for c in render_text(lang, s, has_rsquo)}
-            langs[lang] = sorted(needed - have)
-        result[font_id] = {'has_rsquo': has_rsquo, 'missing': langs}
-    return result
-
-
-# --- fit results -----------------------------------------------------------
-
-def load_fit(path):
-    check(path.exists(), f'{path} missing; run tools/fitcheck.py')
-    fit = json.loads(path.read_text())
-    plats = fit['platforms']
-    check(sorted(plats) == sorted(PLATFORMS), f'fit results cover {sorted(plats)}')
-    for p in PLATFORMS:
-        for lang in LANGS:
-            for font_id, _, _ in FONTS:
-                check(font_id in plats[p]['results'].get(lang, {}),
-                      f'fit results lack {p}/{lang}/{font_id}')
-    return fit
-
-
-def display_classes(fit):
-    """Group platforms by what the watch can see at runtime: size, shape, Quick View API."""
-    classes = []
-    for p in PLATFORMS:
-        d = fit['platforms'][p]['display']
-        key = (d['w'], d['h'], d['round'], d['unobstructed_api'])
-        for c in classes:
-            if c['key'] == key:
-                c['platforms'].append(p)
-                break
-        else:
-            classes.append({'key': key, 'platforms': [p]})
-    return classes
-
-
-def valid_masks(glyph, fit, classes):
-    """masks[class][lang]: fonts with every glyph that fit on every platform of the class."""
-    masks = []
-    for c in classes:
-        row = []
-        for lang in LANGS:
-            mask = 0
-            for bit, (font_id, _, _) in enumerate(FONTS):
-                ok = not glyph[font_id]['missing'][lang]
-                for p in c['platforms']:
-                    ok = ok and fit['platforms'][p]['results'][lang][font_id]['fits']
-                mask |= ok << bit
-            row.append(mask)
-        masks.append(row)
-    return masks
-
-
-# --- outputs ---------------------------------------------------------------
-
-def encode(strings):
+def encode_phrases(strings):
     blobs = [s.encode('utf-8') + b'\0' for s in strings]
     offset = 2 * len(blobs)
     table = b''
@@ -227,9 +408,78 @@ def encode(strings):
     return data
 
 
-def c_header(tables, glyph, masks, classes, max_bytes):
-    bit = {f: i for i, (f, _, _) in enumerate(FONTS)}
-    rsquo = [f for f, _, _ in FONTS if glyph[f]['has_rsquo']]
+def encode_layouts(wl, phrases):
+    """resources/layout/layout~<watch>.bin, as layout.c reads it.
+
+    A table of uint16 offsets, one per (area, language, phrase) in that order,
+    then the records: font size index (into the watch's LAYOUT_FONT_SIZES),
+    number of lines, and per line its start and length in bytes in the
+    phrase's UTF-8 text, the pen x and the baseline y (int16). Little-endian.
+    """
+    index = {size: n for n, size in enumerate(wl.sizes)}
+    keys = [(a, l, i) for a in range(len(wl.areas)) for l in LANGS for i in range(PHRASES)]
+    table, records = b'', b''
+    first = 2 * len(keys)
+    for a, l, i in keys:
+        layout, phrase = wl.layouts[(a, l, i)], phrases[l][i]
+        table += struct.pack('<H', first + len(records))
+        records += struct.pack('<BB', index[layout.size], len(layout.lines))
+        for s, e, pen, baseline in layout.lines:
+            start, length = len(phrase[:s].encode('utf-8')), len(phrase[s:e].encode('utf-8'))
+            records += struct.pack('<BBhh', start, length, pen, baseline)
+    check(first + len(records) < 0x10000, 'layout resource larger than 64 KiB')
+    return table + records
+
+
+def font_resources(all_layouts, phrases):
+    """{size: (characters drawn at that size, watches that use it)}."""
+    out = {}
+    for name, wl in all_layouts.items():
+        for (a, l, i), layout in wl.layouts.items():
+            chars, watches = out.setdefault(layout.size, (set(), set()))
+            for s, e, _, _ in layout.lines:
+                chars.update(phrases[l][i][s:e])
+            watches.add(name)
+    return out
+
+
+def char_regex(chars):
+    return '[' + ''.join(re.escape(c) for c in sorted(chars)) + ']'
+
+
+def pbf_size(fontgen, size, chars, cache_bytes):
+    """Bytes of the font resource `pebble build` makes (and the same glyph-cache check)."""
+    f = fontgen.Font(str(ROOT / 'resources' / FONT_FILE), size, fontgen.MAX_GLYPHS,
+                     cache_bytes, False)
+    f.set_regex_filter(char_regex(chars))
+    try:
+        f.build_tables()
+    except RuntimeError as e:
+        fail(f'{FONT_NAME}_{size}: {e}')
+    return len(f.bitstring())
+
+
+def media(fonts_used):
+    out = [{'type': 'raw', 'name': f'LANG_{l.upper()}', 'file': f'lang/{l}.bin'} for l in LANGS]
+    out.append({'type': 'raw', 'name': 'LAYOUT', 'file': 'layout/layout.bin'})
+    for size in sorted(fonts_used, reverse=True):
+        chars, watches = fonts_used[size]
+        out.append({'type': 'font', 'name': f'{FONT_NAME}_{size}', 'file': FONT_FILE,
+                    'characterRegex': char_regex(chars),
+                    'targetPlatforms': [w for w in WATCHES if w in watches]})
+    return out
+
+
+def watch_groups(all_layouts):
+    """Watches with the same font sizes and areas, which share one branch in lang_table.h."""
+    groups = {}
+    for name, wl in all_layouts.items():
+        groups.setdefault((tuple(wl.sizes), len(wl.areas)), []).append(name)
+    return groups
+
+
+def c_header(all_layouts, max_bytes):
+    lines_max = max(len(layout.lines) for wl in all_layouts.values() for layout in wl.layouts.values())
     out = [
         GENERATED_HEADER,
         '//',
@@ -242,11 +492,11 @@ def c_header(tables, glyph, masks, classes, max_bytes):
         '#define UNUSED __attribute__((unused))',
         '',
         f'#define LANG_PHRASE_COUNT {PHRASES}',
-        f'// Longest phrase in bytes, NUL included',
+        '// Longest phrase in bytes, NUL included',
         f'#define LANG_PHRASE_MAX {max_bytes}',
         '',
         '// An enum names the numbers 0, 1, 2, ... in order, so the last name,',
-        '// LANG_COUNT, is the number of languages. The same holds for FontId.',
+        '// LANG_COUNT, is the number of languages.',
         'typedef enum {',
         *[f'  LANG_{l.upper()},' for l in LANGS],
         '  LANG_COUNT,',
@@ -261,180 +511,146 @@ def c_header(tables, glyph, masks, classes, max_bytes):
         *[f'  RESOURCE_ID_LANG_{l.upper()},' for l in LANGS],
         '};',
         '',
-        'typedef enum {',
-        *[f'  FONT_{f.upper()},' for f, _, _ in FONTS],
-        '  FONT_COUNT,',
-        '} FontId;',
+        '// The layouts (RESOURCE_ID_LAYOUT, one file per watch) break a phrase into',
+        '// at most this many lines.',
+        f'#define LAYOUT_LINES_MAX {lines_max}',
         '',
-        f'#define FONT_DEFAULT FONT_{DEFAULT_FONT.upper()}',
-        f'#define FONT_ID_MAX {max(len(f) for f, _, _ in FONTS)}',
-        '',
-        '// Stable IDs stored in the settings, in FontId order. `const char *const`:',
-        '// pointers to read-only strings, in an array that is read-only too.',
-        'static const char *const FONT_IDS[FONT_COUNT] UNUSED = {',
-        *[f'  "{f}",' for f, _, _ in FONTS],
-        '};',
-        '',
-        f'#define FONT_SIZES_MAX {max(len(k) for _, _, k in FONTS)}',
-        '// System font keys per FontId, largest size first. A row with fewer sizes',
-        '// is filled up with NULL.',
-        'static const char *const FONT_KEYS[FONT_COUNT][FONT_SIZES_MAX] UNUSED = {',
-        *['  {' + ', '.join(f'FONT_KEY_{k}' for k in keys) + '},' for _, _, keys in FONTS],
-        '};',
-        '',
-        '// Fonts with U+2019; English uses U+0027 in the others',
-        '#define FONT_HAS_RSQUO ('
-        + ' | '.join(f'(1u << FONT_{f.upper()})' for f in rsquo) + ')',
-        '',
-        '// Measured displays: platforms the watch cannot tell apart share an entry.',
-        '// Each valid[] value is a bitmask: bit n (the value 1 << n) is set if font n,',
-        '// in FontId order, is offered. For example 0x23 is binary 0010 0011: bits',
-        '// 0, 1 and 5 are set, so fonts 0, 1 and 5 are offered.',
-        'typedef struct {',
-        '  int16_t w, h;',
-        '  bool round, unobstructed_api;',
-        '  uint8_t valid[LANG_COUNT];  // bit FontId set: offered for that language',
-        '} FontDisplay;',
-        '',
-        f'#define FONT_DISPLAY_COUNT {len(classes)}',
-        'static const FontDisplay FONT_DISPLAYS[FONT_DISPLAY_COUNT] UNUSED = {',
+        '// Per watch; the SDK defines PBL_PLATFORM_<WATCH> when it compiles for it.',
+        '// LAYOUT_AREAS: 1 if there are layouts for the full screen only, 2 if also',
+        '// for the area above Timeline Quick View. LAYOUT_FONT_SIZES: the font sizes',
+        '// in pixels, largest first; a layout names its size by its index here.',
+        '// LAYOUT_FONT_RESOURCES: the font resource of each size.',
     ]
-    for c, row in zip(classes, masks):
-        w, h, rnd, ua = c['key']
-        vals = ', '.join(f'0x{m:02x}' for m in row)
-        out.append(f'  {{{w}, {h}, {str(rnd).lower()}, {str(ua).lower()}, {{{vals}}}}},'
-                   f'  // {", ".join(c["platforms"])}')
-    out += [
-        '};',
-        '',
-        '// Any other display: fonts valid on every measured one',
-        'static const uint8_t FONT_VALID_ANY[LANG_COUNT] UNUSED = {'
-        + ', '.join(f'0x{min_mask(masks, i):02x}' for i in range(len(LANGS))) + '};',
-        '',
-    ]
-    for c, row in zip(classes, masks):
-        check(all(r & (1 << bit[DEFAULT_FONT]) for r in row),
-              f'default font {DEFAULT_FONT} not valid everywhere on {c["platforms"]}')
+    for n, ((sizes, areas), names) in enumerate(watch_groups(all_layouts).items()):
+        cond = ' || '.join(f'defined(PBL_PLATFORM_{w.upper()})' for w in names)
+        out += [
+            f'{"#if" if n == 0 else "#elif"} {cond}',
+            f'#define LAYOUT_AREAS {areas}',
+            'static const uint8_t LAYOUT_FONT_SIZES[] UNUSED = {'
+            + ', '.join(str(s) for s in sizes) + '};',
+            'static const uint32_t LAYOUT_FONT_RESOURCES[] UNUSED = {',
+            *[f'  RESOURCE_ID_{FONT_NAME}_{s},' for s in sizes],
+            '};',
+        ]
+    out += ['#else', '#error "tools/gen_lang.py has no layouts for this watch"', '#endif', '']
     return '\n'.join(out)
 
 
-def min_mask(masks, lang_index):
-    m = 0xff
-    for row in masks:
-        m &= row[lang_index]
-    return m
+def example_indices():
+    """The example's phrase index at each fuzziness level, 1 to 5."""
+    return [reference.timeString(level, EXAMPLE['hour'], EXAMPLE['minute'], EXAMPLE['wday'])
+            for level in range(1, reference.LEVELS + 1)]
 
 
-def js_tables(masks, classes, tables):
-    platform_class = {p: i for i, c in enumerate(classes) for p in c['platforms']}
+def js_tables(phrases):
     indices = example_indices()
     data = {
         'langs': LANGS,
-        'fonts': [{'id': f, 'label': label} for f, label, _ in FONTS],
-        'defaultFont': DEFAULT_FONT,
-        'platformDisplay': platform_class,
-        'valid': masks,
-        'validAny': [min_mask(masks, i) for i in range(len(LANGS))],
-        'example': dict(EXAMPLE, phrases={l: [tables[l][i] for i in indices] for l in LANGS}),
+        'example': dict(EXAMPLE, phrases={l: [phrases[l][i] for i in indices] for l in LANGS}),
     }
     return (GENERATED_HEADER + '\n'
             'module.exports = ' + json.dumps(data, indent=2, ensure_ascii=False) + ';\n')
 
 
-def generate(fit_path, allow_missing_fit):
-    tables = load_phrases()
-    glyph = glyph_table(tables)
-
-    # Glyph rule, including the English apostrophe exception
-    for font_id, g in glyph.items():
-        if g['has_rsquo']:
-            check(not g['missing']['en'], f'{font_id} lacks glyphs for English')
-
-    if fit_path.exists() or not allow_missing_fit:
-        fit = load_fit(fit_path)
-        classes = display_classes(fit)
-        masks = valid_masks(glyph, fit, classes)
-    else:  # bootstrap for the first fit check: one display, glyph rule only
-        classes = [{'key': (0, 0, False, False), 'platforms': []}]
-        masks = [[sum((not glyph[f]['missing'][l]) << b for b, (f, _, _) in enumerate(FONTS))
-                  for l in LANGS]]
-
-    max_bytes = max(len(s.encode('utf-8')) + 1 for t in tables.values() for s in t)
-    files = {f'resources/lang/{l}.bin': encode(tables[l]) for l in LANGS}
-    files['src/c/lang_table.h'] = c_header(tables, glyph, masks, classes, max_bytes).encode() + b'\n'
-    files['src/pkjs/tables.js'] = js_tables(masks, classes, tables).encode()
-    return files, tables, glyph
-
-
-def matrix(tables, glyph, fit):
-    """Markdown: which platforms offer each font per language, and why not elsewhere."""
-    def cell(font_id, lang):
-        if glyph[font_id]['missing'][lang]:
-            return 'no glyphs (' + ' '.join(chr(c) for c in glyph[font_id]['missing'][lang]) + ')'
-        ok = [p for p in PLATFORMS if fit['platforms'][p]['results'][lang][font_id]['fits']]
-        if len(ok) == len(PLATFORMS):
-            return '**all**'
-        return ', '.join(ok) if ok else '—'
-    out = ['| Font | ' + ' | '.join(LANGS) + ' |', '|---|' + '---|' * len(LANGS)]
-    for font_id, label, _ in FONTS:
-        out.append(f'| {label} (`{font_id}`) | '
-                   + ' | '.join(cell(font_id, l) for l in LANGS) + ' |')
-    out += ['', '| Platform | display | Quick View area | '
-            + ' | '.join(LANGS) + ' |', '|---|---|---|' + '---|' * len(LANGS)]
-    for p in PLATFORMS:
-        info = fit['platforms'][p]
-        d = info['display']
-        qv = info['quick_view_area']
-        cells = []
-        for lang in LANGS:
-            n = sum(not glyph[f]['missing'][lang] and info['results'][lang][f]['fits']
-                    for f, _, _ in FONTS)
-            cells.append(str(n))
-        out.append(f'| {p} | {d["w"]}×{d["h"]} {"round" if d["round"] else "rect"} | '
-                   + (f'{qv[2]}×{qv[3]}' if qv else '—') + ' | ' + ' | '.join(cells) + ' |')
-    rows = {}
-    for p in PLATFORMS:
-        for lang in LANGS:
-            for font_id, _, _ in FONTS:
-                r = fit['platforms'][p]['results'][lang][font_id]
-                if glyph[font_id]['missing'][lang] or r['fits']:
-                    continue
-                q = r['quick_view']
-                first = r['first_fail'] if r['first_fail'] >= 0 else q['first_fail']
-                key = (lang, font_id, first, r['fails'], q['fails'] if q else None)
-                rows.setdefault(key, []).append(p)
-    out += ['', '<details><summary>Why the other fonts are not offered: first phrase that '
-            'does not fit, and how many do not (full screen, Quick View)</summary>', '',
-            '| Language | Font | Platforms | first phrase that does not fit | fails |',
-            '|---|---|---|---|---|']
-    for (lang, font_id, first, n, nq), plats in sorted(
-            rows.items(), key=lambda kv: (LANGS.index(kv[0][0]), kv[0][1],
-                                          PLATFORMS.index(kv[1][0]))):
-        out.append(f'| {lang} | {font_id} | {", ".join(plats)} | {first}: '
-                   f'“{tables[lang][first]}” | {n}, {"—" if nq is None else nq} |')
-    out += ['', '</details>']
+def sizes_md(all_layouts, kb):
+    """README section: the font sizes per watch, and how many phrases use each."""
+    out = ['### Sizes per watch', '',
+           'Generated by `tools/gen_lang.py`. Each phrase is drawn in the largest size '
+           f'that fits, from a ladder of sizes {STEP} px apart, starting at the largest '
+           'size of the watch. Only sizes that some phrase uses are included.', '',
+           '| Watch | Sizes (px) | Phrases at the largest size | Fonts |', '|---|---|---|---|']
+    for (sizes, _), names in watch_groups(all_layouts).items():
+        wl = all_layouts[names[0]]
+        full = [layout.size for (a, _, _), layout in wl.layouts.items() if a == 0]
+        share = 100 * sum(1 for s in full if s == sizes[0]) / len(full)
+        out.append(f'| {", ".join(names)} | {", ".join(map(str, sizes))} | {share:.0f} % '
+                   f'| {kb[names[0]]:.0f} KB |')
+    out += ['', '<details><summary>Phrases per font size and language, full screen '
+            '(and the area above Timeline Quick View)</summary>', '']
+    for (sizes, areas), names in watch_groups(all_layouts).items():
+        wl = all_layouts[names[0]]
+        counts = Counter((a, l, layout.size) for (a, l, _), layout in wl.layouts.items())
+        qv = ' | Quick View' if areas > 1 else ''
+        out += [f'**{", ".join(names)}**', '', '| Size | ' + ' | '.join(LANGS) + qv + ' |',
+                '|---:|' + '---:|' * (len(LANGS) + (areas > 1))]
+        for s in sizes:
+            cells = [str(counts[(0, l, s)] or '') for l in LANGS]
+            if areas > 1:
+                cells.append(str(sum(counts[(1, l, s)] for l in LANGS) or ''))
+            out.append(f'| {s} | ' + ' | '.join(cells) + ' |')
+        out.append('')
+    out.append('</details>')
     return '\n'.join(out)
 
 
+def readme_with_section(text, section):
+    begin, end = text.index(README_BEGIN), text.index(README_END)
+    return text[:begin + len(README_BEGIN)] + '\n\n' + section + '\n\n' + text[end:]
+
+
+Computed = namedtuple('Computed', 'fontgen platforms phrases fonts layouts')
+
+
+def compute(watches=WATCHES):
+    """The layouts of every phrase on the given watches, each checked again."""
+    fontgen, platforms = sdk()
+    phrases = load_phrases()
+    fonts = Fonts(fontgen)
+    all_layouts = {}
+    for name in watches:
+        cache = platforms[name]['MAX_FONT_GLYPH_SIZE']
+        all_layouts[name] = wl = watch_layouts(fonts, WATCHES[name], cache, phrases)
+        validate(fonts, WATCHES[name], wl, phrases)
+    return Computed(fontgen, platforms, phrases, fonts, all_layouts)
+
+
+def generate():
+    """{path: bytes} of every output, and the README section."""
+    fontgen, platforms, phrases, _, all_layouts = compute()
+
+    files = {f'resources/lang/{l}.bin': encode_phrases(phrases[l]) for l in LANGS}
+    for name, wl in all_layouts.items():
+        files[f'resources/layout/layout~{name}.bin'] = encode_layouts(wl, phrases)
+
+    # Fonts: each size with the characters drawn in it, on the watches that use it;
+    # every watch's resources within its app store limit
+    fonts_used = font_resources(all_layouts, phrases)
+    font_bytes = {s: pbf_size(fontgen, s, chars,
+                              min(platforms[w]['MAX_FONT_GLYPH_SIZE'] for w in watches))
+                  for s, (chars, watches) in fonts_used.items()}
+    kb = {}
+    for name, wl in all_layouts.items():
+        fonts_total = sum(font_bytes[s] for s in wl.sizes)
+        total = (fonts_total + len(files[f'resources/layout/layout~{name}.bin'])
+                 + sum(len(files[f'resources/lang/{l}.bin']) for l in LANGS))
+        limit = platforms[name]['MAX_RESOURCES_SIZE_APPSTORE']
+        check(total <= limit - 1024, f'{name}: {total} bytes of resources, more than {limit} allows')
+        kb[name] = fonts_total / 1024
+
+    package = json.loads((ROOT / 'package.json').read_text(encoding='utf-8'))
+    package['pebble']['resources']['media'] = media(fonts_used)
+    files['package.json'] = (json.dumps(package, indent=2) + '\n').encode()
+
+    max_bytes = max(len(s.encode('utf-8')) + 1 for t in phrases.values() for s in t)
+    files['src/c/lang_table.h'] = c_header(all_layouts, max_bytes).encode()
+    files['src/pkjs/tables.js'] = js_tables(phrases).encode()
+    section = sizes_md(all_layouts, kb)
+    readme = README.read_text(encoding='utf-8')
+    files['README.md'] = readme_with_section(readme, section).encode('utf-8')
+    return files, section
+
+
 def main():
+    use_pebble_python(__file__)
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--fit', type=Path, default=ROOT / 'tools' / 'fit_results.json')
     ap.add_argument('--check', action='store_true', help='compare instead of writing')
-    ap.add_argument('--allow-missing-fit', action='store_true',
-                    help='bootstrap: glyph rule only, for the first fit check')
-    ap.add_argument('--report', action='store_true', help='print the glyph table')
-    ap.add_argument('--matrix', action='store_true',
-                    help='print the offered-font matrix as Markdown and exit')
+    ap.add_argument('--report', action='store_true', help='print the font sizes per watch')
     args = ap.parse_args()
 
-    files, tables, glyph = generate(args.fit, args.allow_missing_fit)
-    if args.matrix:
-        print(matrix(tables, glyph, load_fit(args.fit)))
-        return
+    files, section = generate()
     if args.report:
-        for font_id, g in glyph.items():
-            miss = {l: ''.join(chr(c) for c in m) for l, m in g['missing'].items() if m}
-            print(f'{font_id:17} rsquo={g["has_rsquo"]!s:5} missing={miss}')
+        print(section)
+        return
     stale = []
     for rel, data in sorted(files.items()):
         path = ROOT / rel
@@ -447,7 +663,9 @@ def main():
     if args.check:
         if stale:
             fail('out of date: ' + ', '.join(stale))
-        print(f'gen_lang.py --check: {len(files)} files up to date')
+        print(f'gen_lang.py --check: {len(files)} files up to date, every layout valid')
+    else:
+        print(f'gen_lang.py: wrote {len(files)} files')
 
 
 if __name__ == '__main__':

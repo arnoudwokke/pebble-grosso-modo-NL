@@ -3,13 +3,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Open the settings page on an emulator and answer it, without a browser.
 
-  tests/emu_settings.py --emulator basalt                    show the page, then cancel
-  tests/emu_settings.py --emulator basalt FUZZINESS=3 FONT=roboto_condensed   save these
+  tests/emu_settings.py --emulator basalt                show the page, then cancel
+  tests/emu_settings.py --emulator basalt FUZZINESS=3    save this
 
 Runs `pebble emu-app-config` with this script as the browser ($BROWSER). As
 the browser it reads the page that src/pkjs/index.js generated on the
-emulator's phone (served by the phone simulator), prints what the page would show (its font list and the
-values it would preselect), and answers the way Clay's page does: Save
+emulator's phone (served by the phone simulator), prints what the page
+would show (each setting's options and the value it would preselect), and
+answers the way Clay's page does: Save
 returns {messageKey: {value: …}} as URL-encoded JSON, Cancel returns nothing.
 The face must be installed and running on the emulator. Needs node.
 """
