@@ -12,6 +12,8 @@ widget of KDE Plasma, with KDE’s phrases and translations.
 
 Wednesday 14:24 at each of the five fuzziness levels, on the Pebble Time 2.
 
+Curious to see it on your watch? Get it from the [Pebble store](https://apps.repebble.com/5c7ebf56b9e54351b771dab0)!
+
 ## Features
 
 - Five levels of fuzziness, from the nearest five minutes to the part of the
@@ -52,6 +54,18 @@ Italian or Portuguese (European), in KDE’s translations. Any other language
 shows English.
 
 ![Half past two](screenshots/emery/15-minutes-en.png) ![Deux heures et demi](screenshots/emery/15-minutes-fr.png) ![Halb drei](screenshots/emery/15-minutes-de.png) ![Las dos y media](screenshots/emery/15-minutes-es.png) ![Le due e mezza](screenshots/emery/15-minutes-it.png) ![Duas e meia](screenshots/emery/15-minutes-pt.png)
+
+## App store description
+
+Grosso Modo tells the time, roughly. A watch face that tells the time in words, the way you'd say it: “Twenty-five past eleven”, “Quarter to three”, or just “Lunch”.
+
+You choose how fuzzy it is in the settings: the nearest five minutes, the nearest quarter hour, meal times as a hobbit counts them (Second Breakfast, Elevenses, Afternoon tea…), the part of the day, or the part of the week.
+
+It uses your watch's language: English, French, German, Spanish, Italian or Portuguese. The text is large white EB Garamond on black. It's sized to fit every screen and moves up out of the way of Timeline Quick View. It works on every Pebble, from the original to the Pebble Time 2 and Round 2. It checks the time once a minute and only redraws when the words change, so it's light on the battery.
+
+A port of KDE Plasma's Fuzzy Clock, with its phrases and translations. Free and open source.
+
+Built with Claude as coding assistant; designed and tested by me.
 
 ## Building and installing
 
@@ -105,7 +119,10 @@ all generated files are committed, so building needs no Python.
   the emulators cannot change their language, it uses the locale-test build
   described below, which stays installed on the emulators afterwards
   (`pebble install --emulator <watch>` puts the face back). About 2 minutes
-  per watch.
+  per watch. It also combines each language’s five levels into an animated
+  GIF for the app store, `screenshots/<watch>/<watch>_<lang>.gif`, named so
+  that `pebble publish --screenshots` can tell the watch;
+  `--gifs-only` remakes just those from the screenshots, in seconds.
 - `tests/emu_settings.py --emulator emery` opens the settings page of the
   face running on that emulator without a browser and prints what it shows;
   with `FUZZINESS=3` it also saves that value, as the Save button would.

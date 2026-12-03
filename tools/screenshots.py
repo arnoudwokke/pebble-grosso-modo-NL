@@ -14,6 +14,14 @@ Every screenshot shows the same moment: the settings page's example,
 Wednesday 14:24 (EXAMPLE in tools/gen_lang.py), so each one shows the phrase
 the settings page gives as that level's example.
 
+Then it combines each language's five screenshots into an animated GIF for
+the app store, from the finest level to the fuzziest:
+
+    screenshots/<watch>/<watch>_<lang>.gif
+
+The name starts with the watch and an underscore because `pebble publish
+--screenshots` reads the watch from there.
+
 The emulators cannot change their language, so the face installed is the
 locale-test build of tools/fitcheck.py (tools/c/locale_test.c): the release
 face, except that its locale comes from a list, the next one on each
@@ -23,11 +31,14 @@ needed first. It stays installed on the emulators afterwards;
 
     python3 tools/screenshots.py                 # every watch
     python3 tools/screenshots.py emery gabbro    # just these
+    python3 tools/screenshots.py --gifs-only     # only the GIFs, from the screenshots there
 
-Takes under 2 minutes per watch, 12 for all seven. Needs pebble-tool 5.2 or
-later (emu-set-time, send-app-message).
+Takes under 2 minutes per watch, 12 for all seven; the GIFs alone take a few
+seconds. Needs pebble-tool 5.2 or later (emu-set-time, send-app-message). It
+runs in the Pebble tool's Python, which has Pillow for the GIFs.
 """
 
+import argparse
 import datetime
 import json
 import re
@@ -46,6 +57,9 @@ SHOTS = ROOT / 'screenshots'
 
 # The file names of fuzziness levels 1-5 (the names in src/pkjs/settings_page.js).
 LEVELS = ['5-minutes', '15-minutes', 'meal-times', 'part-of-day', 'part-of-week']
+
+# How long each level shows in the GIFs: time to read the longest phrase.
+GIF_FRAME_MS = 2000
 
 
 def shot_time():
@@ -123,13 +137,63 @@ def capture(platform, pbw, key, locales):
     subprocess.run(['pebble', 'kill'], cwd=ROOT, capture_output=True)
 
 
+def make_gifs(platform):
+    """Per language, the screenshots of its five levels as one looping GIF.
+
+    The frames keep the screenshots' pixels exactly. The watches draw at most
+    64 colours, so one palette serves every frame; the round watches' corners,
+    outside the screen, are transparent in the screenshots and stay so.
+    """
+    from PIL import Image
+    out = SHOTS / platform
+    for lang in gen_lang.LANGS:
+        paths = [out / ('%s-%s.png' % (name, lang)) for name in LEVELS]
+        for p in paths:
+            if not p.exists():
+                sys.exit('%s is missing: take the screenshots first' % p.relative_to(ROOT))
+        frames = [Image.open(p).convert('RGBA') for p in paths]
+        colors = set()
+        for im in frames:
+            colors.update(c for _, c in im.getcolors(im.width * im.height))
+        if any(c[3] not in (0, 255) for c in colors):
+            sys.exit('%s: partly transparent pixels; a GIF cannot hold those' % out.relative_to(ROOT))
+        opaque = sorted(c for c in colors if c[3] == 255)
+        clear = len(opaque)  # the transparent colour's index, after the others
+        lut = {bytes(c): i for i, c in enumerate(opaque)}
+        lut.update((bytes(c), clear) for c in colors if c[3] == 0)
+        palette = [v for c in opaque for v in c[:3]] + [0, 0, 0]
+        indexed = []
+        for im in frames:
+            rgba = im.tobytes()
+            data = bytes(lut[rgba[i:i + 4]] for i in range(0, len(rgba), 4))
+            p = Image.frombytes('P', im.size, data)
+            p.putpalette(palette)
+            indexed.append(p)
+        has_clear = len(lut) > len(opaque)
+        gif = out / ('%s_%s.gif' % (platform, lang))
+        indexed[0].save(gif, save_all=True, append_images=indexed[1:], duration=GIF_FRAME_MS,
+                        loop=0, **({'transparency': clear} if has_clear else {}))
+        print('  ', gif.relative_to(ROOT), flush=True)
+
+
 def main():
+    gen_lang.use_pebble_python(__file__)
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('watches', nargs='*', metavar='WATCH', help='default: every watch in package.json')
+    ap.add_argument('--gifs-only', action='store_true',
+                    help='only make the GIFs, from the screenshots already in screenshots/')
+    args = ap.parse_args()
     package = json.loads((ROOT / 'package.json').read_text())
     all_platforms = package['pebble']['targetPlatforms']
-    platforms = sys.argv[1:] or all_platforms
+    platforms = args.watches or all_platforms
     unknown = sorted(set(platforms) - set(all_platforms))
     if unknown:
         sys.exit('Unknown watch: %s (choose from %s)' % (', '.join(unknown), ', '.join(all_platforms)))
+    if args.gifs_only:
+        for platform in platforms:
+            print('==', platform, flush=True)
+            make_gifs(platform)
+        return
     locales = test_locales()
     missing = [l for l in gen_lang.LANGS if l not in {loc[:2] for loc in locales}]
     if missing:
@@ -143,6 +207,7 @@ def main():
         for platform in platforms:
             t0 = time.time()
             capture(platform, pbw, key, locales)
+            make_gifs(platform)
             print('   %.0f s' % (time.time() - t0), flush=True)
 
 
