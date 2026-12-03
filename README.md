@@ -8,7 +8,7 @@ A Pebble watch face that tells the time in words, roughly: “Twenty-five past
 eleven”, “Quarter to three”, or just “Lunch”. It is a port of the Fuzzy Clock
 widget of KDE Plasma, with KDE’s phrases and translations.
 
-![Twenty-five past two](screenshots/emery/5-minutes-en.png) ![Half past two](screenshots/emery/15-minutes-en.png) ![Lunch](screenshots/emery/meal-times-en.png) ![Noon](screenshots/emery/part-of-day-en.png) ![Middle of week](screenshots/emery/part-of-week-en.png)
+![Grosso Modo on emery](screenshots/emery/emery_en.gif) ![Grosso Modo on gabbro](screenshots/gabbro/15-minutes-en.png)
 
 Wednesday 14:24 at each of the five fuzziness levels, on the Pebble Time 2.
 
