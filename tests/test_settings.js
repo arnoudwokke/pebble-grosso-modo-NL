@@ -98,4 +98,13 @@ for (const lang of tables.langs) {
 }
 equal(new Set(tables.example.phrases.en).size, 5, 'the example reads differently at every level');
 
+// The page's font (src/pkjs/example_font.js) is a WOFF2 with every character of the examples
+const exampleFont = require(path.join(root, 'src/pkjs/example_font.js'));
+equal(Buffer.from(exampleFont.woff2, 'base64').toString('latin1', 0, 4), 'wOF2', 'example font is WOFF2');
+for (const lang of tables.langs) {
+  const missing = [...new Set(tables.example.phrases[lang].join(''))]
+    .filter((c) => !exampleFont.chars.includes(c));
+  equal(missing, [], `${lang} examples: characters missing from example_font.js (run tools/gen_webfont.py)`);
+}
+
 console.log(`test_settings: ${checks} checks passed`);

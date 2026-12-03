@@ -30,7 +30,7 @@ layout computed here is exactly what the watch draws (tools/fitcheck.py checks
 that on the emulators). It needs the Pebble tool's Python, which has FreeType
 and knows where the SDK is; this script switches to that Python by itself.
 
-After changing a phrase: run this, then tools/fitcheck.py.
+After changing a phrase: run this, tools/gen_webfont.py, then tools/fitcheck.py.
 """
 
 import argparse

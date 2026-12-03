@@ -78,8 +78,9 @@ The levels, as KDE has them (the README describes them for users):
   menu icon, the resources in `package.json`, `src/c/lang_table.h` and
   `src/pkjs/tables.js`. The outputs are committed, so a build needs no
   Python.
-- **Changing a phrase**: run `tools/gen_lang.py` and `tools/fitcheck.py`,
-  and add a dated line to the README's Licensing section (GPLv3 §5a).
+- **Changing a phrase**: run `tools/gen_lang.py`, `tools/gen_webfont.py`
+  and `tools/fitcheck.py`, and add a dated line to the README's Licensing
+  section (GPLv3 §5a).
 - **A newer KDE translation** is copied in by hand, phrase by phrase in the
   QML's order, with its translators added to `REUSE.toml` and the README.
   The importer that did the first copy, reading the QML and `.po` files and
@@ -199,6 +200,18 @@ margins or the size ladder.
     explanation and an example: the phrase for Wednesday 14:24 at that level,
     in the watch's language (from `tables.js`; `gen_lang.py` takes the
     indices from `tests/reference.py`).
+  - The example is drawn white on black in the face's font, EB Garamond
+    Medium. Clay hands the page to the phone as a `data:` URL, so the font
+    travels inside it rather than being fetched (no third-party request,
+    works offline): `src/pkjs/example_font.js`, made by
+    `tools/gen_webfont.py`, is the font cut down to the phrases' characters,
+    7.8 KB of WOFF2 (10 KB as base64), without hinting, and without
+    ligatures and kerning, which the watch does not draw either. It needs
+    fontTools, which none of the project's Pythons has; the script runs with
+    `uv` and pins fontTools and brotli, so its output is the same bytes
+    every time and `--check` compares them. The browser draws the example
+    smoothed and centred, at a size of its own: it shows the font, not the
+    watch's exact pixels or layout.
 
 ## Development-only builds
 
@@ -217,7 +230,7 @@ with the face's own `layout.c`, and `locale_test.c` is added to the face.
 | `resources/lang/*.json` and `*.bin` | GPL-2.0-or-later | KDE's authors and each language's translators (`REUSE.toml`) |
 | `wscript` (the unchanged SDK template) | MIT | 2015 Pebble Technology |
 | Clay, bundled into the phone-side JavaScript | MIT | 2016 Pebble Technology |
-| `resources/fonts/EBGaramond-Medium.ttf`, and the font resources the build makes from it | OFL-1.1 | 2017 The EB Garamond Project Authors; 2025 Deborah Khodanovich |
+| `resources/fonts/EBGaramond-Medium.ttf`, the font resources the build makes from it, and `src/pkjs/example_font.js` (a subset) | OFL-1.1 | 2017 The EB Garamond Project Authors; 2025 Deborah Khodanovich |
 
 None of KDE's five `.po` files states a license of its own, so they fall
 back to the package's, GPL-2.0-or-later. The whole is distributed under
@@ -231,12 +244,15 @@ file's header, as of the copy.
 - `tests/run.sh` (host, no SDK): the C phrase selection against the
   reference, every phrase reachable; the settings page (its layout, the language rule
   against `lang_table.h`, its message keys against `package.json`, the
-  examples against the reference and the phrase resources).
+  examples against the reference and the phrase resources, and that the
+  page's font is a WOFF2 with every character of the examples).
 - `tools/gen_lang.py --check` (needs the Pebble tool): the generated files
   are current (the menu icon by its pixels); every phrase file has 164
   phrases; every layout lies inside its margins with its lines apart; every
   font's glyphs fit the glyph cache; every watch's resources fit its app
   store limit.
+- `tools/gen_webfont.py --check` (needs `uv`): the settings page's font is
+  current.
 - `tools/fitcheck.py` (emulators): on all seven watches, with and without
   Quick View, the watch draws exactly the computed layouts. It stops at the
   first app fault; that is how the font address problem under Memory was

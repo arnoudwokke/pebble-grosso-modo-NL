@@ -6,6 +6,7 @@
 // look alike. Clay copies components into the page as text:
 // templates and styles are strings, in Clay's {{ }} template syntax, and
 // initialize() must be plain, self-contained ES5.
+var exampleFont = require('./example_font');
 
 // A slider with one stop per level and the level's name, explanation and an
 // example under it. It reuses Clay's slider value handling, so messageKey and
@@ -98,10 +99,18 @@ var levelSlider = {
     '.component-levels .levels-name { padding-top: 1rem; font-size: 1.1em; }',
     '.component-levels .levels-text { padding-top: 0.2rem; font-size: 0.9em; color: #a4a4a4; }',
     '.component-levels .levels-caption { padding-top: 1rem; font-size: 0.9em; color: #a4a4a4; }',
-    // The example, white on black like the watch.
+    // The example, white on black like the watch, in the face's font. The
+    // font is inside the page (example_font.js, made by tools/gen_webfont.py),
+    // with only the phrases' characters.
+    '@font-face {',
+    '  font-family: "EB Garamond Medium"; font-weight: normal; font-style: normal;',
+    '  src: url(data:font/woff2;base64,' + exampleFont.woff2 + ') format("woff2");',
+    '}',
     '.component-levels .levels-screen {',
-    '  margin: 0.45rem 0 0.7rem; padding: 0.9rem 0.75rem; border-radius: 0.25rem;',
-    '  background: #000000; color: #ffffff; font-size: 1.3em; font-weight: bold; text-align: center;',
+    '  margin: 0.45rem 0 0.7rem; padding: 0.7rem 0.75rem; border-radius: 0.25rem;',
+    '  background: #000000; color: #ffffff; text-align: center;',
+    '  font-family: "EB Garamond Medium", Georgia, serif; font-size: 1.8em; font-weight: normal;',
+    '  font-synthesis: none; line-height: 1.2;',
     '}'
   ].join('\n')
 };

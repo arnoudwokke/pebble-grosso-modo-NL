@@ -19,8 +19,8 @@ Wednesday 14:24 at each of the five fuzziness levels, on the Pebble Time 2.
 - Speaks six languages, following your watch’s language setting.
 - Works on every Pebble, from the original Pebble to the Pebble Time 2 and
   the Pebble Round 2.
-- Large white text on black, in EB Garamond: the shorter the phrase, the
-  larger the letters. The text moves up out of the way of Timeline Quick
+- Large white text on black, in [EB Garamond](https://fonts.google.com/specimen/EB+Garamond).
+  The text resizes a phrase is too big to fit the screen and moves up out of the way of Timeline Quick
   View.
 - Light on the battery: it checks the time once a minute and redraws only
   when the text changes.
@@ -85,7 +85,13 @@ all generated files are committed, so building needs no Python.
   the font sizes per watch. It reads the
   glyphs with the Pebble SDK’s own font converter, so it needs the Pebble
   tool (it uses the tool’s Python by itself). After changing a phrase, run
-  it and `tools/fitcheck.py`, and list the change under Licensing below.
+  it, `tools/gen_webfont.py` and `tools/fitcheck.py`, and list the change
+  under Licensing below.
+- `tools/gen_webfont.py` cuts the font down to the characters of the
+  phrases for the settings page’s example (`src/pkjs/example_font.js`);
+  `--check` verifies that it is up to date. It runs with
+  [uv](https://docs.astral.sh/uv/), which fetches the fontTools version it
+  needs.
 - `tools/fitcheck.py` draws every phrase on each emulator, with and without
   Timeline Quick View, and checks that the watch draws exactly the pixels of
   the computed layouts. It stops at the first app fault. All seven take about
@@ -154,9 +160,11 @@ every file states its license, the license texts are in `LICENSES/`, and
 - **MIT**: `wscript`, the unchanged project template of the Pebble tool; and
   Clay, an npm dependency bundled into the built app’s phone-side JavaScript.
 - **OFL-1.1**: the font, `resources/fonts/EBGaramond-Medium.ttf`, copied
-  without changes from the EB Garamond project, and the font resources that
-  `pebble build` makes from it. The license allows bundling the font with
-  software under any license; the font itself stays under the OFL.
+  without changes from the EB Garamond project; the font resources that
+  `pebble build` makes from it; and `src/pkjs/example_font.js`, the font cut
+  down to the phrases’ characters for the settings page. The license allows
+  bundling the font with software under any license; the font itself stays
+  under the OFL.
 
 None of the five translation files states a license of its own: the German
 and Portuguese ones say nothing, the French and Italian ones have the
