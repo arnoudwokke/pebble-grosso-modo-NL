@@ -57,13 +57,13 @@ shows English.
 
 ## App store description
 
-Grosso Modo tells the time, roughly. A watch face that tells the time in words, the way you'd say it: “Twenty-five past eleven”, “Quarter to three”, or just “Lunch”.
+Grosso Modo tells the time, roughly. A watch face that spells out the time the way you'd say it: “Twenty-five past eleven”, “Quarter to three”, or just “Lunch”.
 
 You choose how fuzzy it is in the settings: the nearest five minutes, the nearest quarter hour, meal times as a hobbit counts them (Second Breakfast, Elevenses, Afternoon tea…), the part of the day, or the part of the week.
 
 It uses your watch's language: English, French, German, Spanish, Italian or Portuguese. The text is large white EB Garamond on black. It's sized to fit every screen and moves up out of the way of Timeline Quick View. It works on every Pebble, from the original to the Pebble Time 2 and Round 2. It checks the time once a minute and only redraws when the words change, so it's light on the battery.
 
-A port of KDE Plasma's Fuzzy Clock, with its phrases and translations. Free and open source.
+A port of KDE Plasma's Fuzzy time Clock widget, with its phrases and translations. Free and open source.
 
 Built with Claude as coding assistant; designed and tested by me.
 
