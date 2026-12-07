@@ -26,16 +26,23 @@ static void prv_ruler(GContext *ctx, GRect area, int minute) {
 
 void hour_draw(GContext *ctx, GRect area, bool obstructed, int hour, int minute) {
   const HourLayout *l = &HOUR_LAYOUTS[obstructed ? 1 : 0][hour % 12];
-  if (!s_fonts[l->font]) {
-    s_fonts[l->font] =
-        fonts_load_custom_font(resource_get_handle(HOUR_FONT_RESOURCES[l->font]));
-  }
   graphics_context_set_text_color(ctx, GColorWhite);
   for (int i = 0; i < l->count; i++) {
-    // The baseline is one font size below the top of the box.
-    graphics_draw_text(ctx, l->lines[i], s_fonts[l->font],
-                       GRect(0, l->baselines[i] - l->size, area.size.w, l->size),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    const HourLine *line = &l->lines[i];
+    if (!s_fonts[line->font]) {
+      s_fonts[line->font] =
+          fonts_load_custom_font(resource_get_handle(HOUR_FONT_RESOURCES[line->font]));
+    }
+    // Drawn several times, shifted by a pixel, to make the letters bolder.
+    for (int dx = 0; dx <= HOUR_BOLD_X; dx++) {
+      for (int dy = 0; dy <= HOUR_BOLD_Y; dy++) {
+        // The baseline is one font size below the top of the box.
+        graphics_draw_text(ctx, line->text, s_fonts[line->font],
+                           GRect(dx - HOUR_BOLD_X / 2, line->baseline - line->size + dy,
+                                 area.size.w, line->size),
+                           GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+      }
+    }
   }
   prv_ruler(ctx, area, minute);
 }

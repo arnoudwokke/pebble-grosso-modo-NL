@@ -51,7 +51,7 @@ function twoDigits(n) {
 function buildConfig(watchInfo) {
   var example = tables.example;
   // The sixth level is not one of KDE's: its example is for 14:24.
-  var phrases = example.phrases[languageCode()].concat('Tussen twee en drie uur');
+  var phrases = example.phrases[languageCode()].concat('Tussen twee en drie');
   return [
     {type: 'heading', defaultValue: TITLE},
     {type: 'text', defaultValue: INTRO},

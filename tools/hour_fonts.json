@@ -1,11 +1,15 @@
 {
-  "33": "[\\ Taefgilnrstuw]",
-  "35": "[\\ Tacefghijnrstuvz]",
-  "37": "[\\ Tacefhlnrstuvwz\u00e9]",
-  "39": "[\\ Tenrstuw\u00e9]",
-  "41": "[\\ Tdefijlnrstuvwz]",
-  "43": "[\\ Teginrstu]",
-  "45": "[\\ Tacdefghilnrstuvwz\u00e9]",
-  "47": "[\\ Tefijnrstuvwz\u00e9]",
-  "49": "[\\ Tefijlnrstuvz]"
+  "36": "[\\ Tefijnrsuv]",
+  "38": "[\\ Tacdefghijlnrstuvwz]",
+  "40": "[\\ Tadefgilnrstuw\u00e9]",
+  "42": "[\\ Tacehnstuvwz\u00e9]",
+  "48": "[\\ Tacehnstu]",
+  "50": "[\\ deinrt]",
+  "52": "[\\ aefijlnrtvw]",
+  "54": "[\\ ensvz]",
+  "56": "[\\ en\u00e9]",
+  "58": "[\\ efgln]",
+  "60": "[\\ ensz]",
+  "64": "[\\ eflnvz]",
+  "72": "[defijnrstvwz]"
 }

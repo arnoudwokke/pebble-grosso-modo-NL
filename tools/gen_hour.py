@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 arnoudwokke
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Layouts of the per-hour level ("Tussen twee en drie uur"), 144x168 only.
+"""Layouts of the per-hour level ("Tussen twee en drie"), 144x168 only.
+
+Each line gets its own size, as large as the screen and the watch allow.
+hour.c draws every line several times, shifted, to make it bolder.
 
 Writes src/c/hour_table.h and tools/hour_fonts.json; both are committed.
 Needs Pillow. Run from the project root after changing anything here.
@@ -15,55 +18,80 @@ FONT = 'resources/fonts/EBGaramond-Medium.ttf'
 HOURS = ['twaalf', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht',
          'negen', 'tien', 'elf']
 AREAS = [168, 117]      # full screen, above Timeline Quick View
-RULER = 22              # rows at the bottom kept for the indicator
-MAX_W, MAX_SIZE = 140, 51
-SIZES = [s for s in range(MAX_SIZE, 17, -2)]
+RULER = 21              # rows at the bottom kept for the indicator
+BOLD_X, BOLD_Y = 2, 1   # extra pixels of weight, as in hour.c
+MAX_W = 142
+GAP = 4                 # least empty rows between two lines
+GLYPH_BYTES = 250       # a glyph's bitmap must fit the watch's cache (256)
+SIZES = range(72, 17, -2)
+FONTS = {s: ImageFont.truetype(FONT, s) for s in SIZES}
 
 
-def fonts(size):
-    return ImageFont.truetype(FONT, size)
+def line_size(text, cap):
+    """The largest size up to `cap` at which the line fits the width and cache."""
+    for size in SIZES:
+        f = FONTS[size]
+        if size > cap or f.getlength(text) + BOLD_X > MAX_W:
+            continue
+        # The ink can stick out past the advance width (an f): keep it on screen.
+        start = 72 - f.getlength(text) / 2
+        ink = f.getbbox(text, anchor='ls')
+        if start + ink[0] - BOLD_X < 0 or start + ink[2] + BOLD_X > 144:
+            continue
+        masks = [f.getmask(c, mode='1').size for c in set(text)]
+        if all((w * h + 7) // 8 <= GLYPH_BYTES for w, h in masks):
+            return size
+    return None
 
 
 def fit(words, height):
-    """(size, lines, baselines): the largest size, then the fewest lines."""
-    for size in SIZES:
-        f, gap = fonts(size), max(2, round(size * 0.06))
-        for n in (2, 3, 4, 5):
-            best = None
-            for cuts in itertools.combinations(range(1, len(words)), n - 1):
-                edges = (0, *cuts, len(words))
-                lines = [' '.join(words[a:b]) for a, b in zip(edges, edges[1:])]
-                width = max(f.getlength(t) for t in lines)
-                boxes = [f.getbbox(t, anchor='ls') for t in lines]
-                # One distance between all baselines, so the lines look even.
-                pitch = max([round(size * 0.74)] +
-                            [up[3] - down[1] + gap for up, down in zip(boxes, boxes[1:])])
-                total = -boxes[0][1] + pitch * (n - 1) + boxes[-1][3]
-                if width <= MAX_W and total <= height - 4 and (not best or width < best[0]):
-                    best = (width, lines, boxes, total, pitch)
-            if best:
-                _, lines, boxes, total, pitch = best
-                first = (height - total) // 2 - boxes[0][1]
-                return size, lines, [first + i * pitch for i in range(len(lines))]
-    raise SystemExit(f'does not fit: {words}')
+    """[(text, size, baseline)] with the largest letters."""
+    best = None
+    for n in (2, 3, 4):
+        for cuts in itertools.combinations(range(1, len(words)), n - 1):
+            edges = (0, *cuts, len(words))
+            lines = [' '.join(words[a:b]) for a, b in zip(edges, edges[1:])]
+            for cap in SIZES:   # lower the cap until the lines fit the height
+                sizes = [line_size(t, cap) for t in lines]
+                if None in sizes:
+                    continue
+                boxes = [FONTS[s].getbbox(t, anchor='ls') for t, s in zip(lines, sizes)]
+                total = sum(b[3] - b[1] + BOLD_Y for b in boxes) + GAP * (n - 1)
+                if total <= height - 2:
+                    break
+            else:
+                continue
+            # Most important: no small line. Then: as much of the area as possible.
+            score = (min(sizes), sum(s * s * len(t) for s, t in zip(sizes, lines)))
+            if not best or score > best[0]:
+                y, placed = (height - total) // 2, []
+                for t, s, b in zip(lines, sizes, boxes):
+                    placed.append((t, s, y - b[1]))
+                    y += b[3] - b[1] + BOLD_Y + GAP
+                best = (score, placed)
+    return best[1]
 
 
-table = [[fit(['Tussen', HOURS[h], 'en', HOURS[(h + 1) % 12], 'uur'], a - RULER)
+table = [[fit(['Tussen', HOURS[h], 'en', HOURS[(h + 1) % 12]], a - RULER)
           for h in range(12)] for a in AREAS]
 used = {}
 for area in table:
-    for size, lines, _ in area:
-        used.setdefault(size, set()).update(''.join(lines))
+    for lines in area:
+        for text, size, _ in lines:
+            used.setdefault(size, set()).update(text)
 sizes = sorted(used)
-json.dump({str(s): '[' + ''.join(re.escape(c) for c in sorted(used[s])) + ']' for s in sizes},
-          open('tools/hour_fonts.json', 'w'), indent=2)
+with open('tools/hour_fonts.json', 'w') as f:
+    json.dump({str(s): '[' + ''.join(re.escape(c) for c in sorted(used[s])) + ']'
+               for s in sizes}, f, indent=2)
 
 out = ['// SPDX-FileCopyrightText: 2026 arnoudwokke',
        '// SPDX-License-Identifier: AGPL-3.0-or-later',
        '// Generated by tools/gen_hour.py', '#pragma once', '',
-       '#define HOUR_LINES_MAX 5', '',
-       'typedef struct {', '  uint8_t font, size, count;',
-       '  const char *lines[HOUR_LINES_MAX];', '  int16_t baselines[HOUR_LINES_MAX];',
+       '#define HOUR_LINES_MAX 4',
+       f'#define HOUR_BOLD_X {BOLD_X}', f'#define HOUR_BOLD_Y {BOLD_Y}', '',
+       'typedef struct {', '  const char *text;', '  uint8_t font, size;',
+       '  int16_t baseline;', '} HourLine;', '',
+       'typedef struct {', '  uint8_t count;', '  HourLine lines[HOUR_LINES_MAX];',
        '} HourLayout;', '',
        f'#define HOUR_FONT_COUNT {len(sizes)}',
        'static const uint32_t HOUR_FONT_RESOURCES[HOUR_FONT_COUNT] = {',
@@ -72,14 +100,16 @@ out = ['// SPDX-FileCopyrightText: 2026 arnoudwokke',
        'static const HourLayout HOUR_LAYOUTS[2][12] = {']
 for area in table:
     out.append('  {')
-    for size, lines, base in area:
-        texts = ', '.join(f'"{t}"' for t in lines)
-        out.append(f'    {{{sizes.index(size)}, {size}, {len(lines)}, {{{texts}}}, '
-                   f'{{{", ".join(map(str, base))}}}}},')
+    for lines in area:
+        body = ', '.join(f'{{"{t}", {sizes.index(s)}, {s}, {b}}}' for t, s, b in lines)
+        out.append(f'    {{{len(lines)}, {{{body}}}}},')
     out.append('  },')
 out += ['};', '']
-open('src/c/hour_table.h', 'w', encoding='utf-8').write('\n'.join(out))
+with open('src/c/hour_table.h', 'w', encoding='utf-8') as f:
+    f.write('\n'.join(out))
 
 if __name__ == '__main__':
-    for h, (size, lines, _) in enumerate(table[0]):
-        print(h, size, lines, '| quick view:', table[1][h][0], table[1][h][1])
+    for area in table:
+        for lines in area:
+            print([(t, s) for t, s, _ in lines])
+    print('fonts', sizes)

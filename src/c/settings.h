@@ -9,7 +9,7 @@
 // A struct groups values under one name. `typedef struct {...} Settings;` lets
 // the code write `Settings` for this type.
 
-// This fork's extra level, after KDE's five: "Tussen twee en drie uur".
+// This fork's extra level, after KDE's five: "Tussen twee en drie".
 #define SETTINGS_LEVEL_HOUR 6
 
 typedef struct {

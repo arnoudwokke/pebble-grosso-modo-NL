@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 arnoudwokke
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The per-hour level: "Tussen twee en drie uur", centred, with a ruler that
+// The per-hour level: "Tussen twee en drie", centred, with a ruler that
 // shows how far into the hour it is.
 #pragma once
 #include <pebble.h>
