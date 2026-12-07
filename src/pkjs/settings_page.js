@@ -12,14 +12,15 @@ var INTRO = 'The time in words, as KDE’s Fuzzy Clock tells it, in Dutch, whate
 // Fuzziness levels 1-5: the names (as in the README), a short label for the
 // slider's stop, and what each level does.
 var LEVELS = ['5 minutes', '15 minutes', 'Meal times (halfling)', 'Part of the day',
-  'Part of the week'];
-var LEVEL_LABELS = ['5 min', '15 min', 'Meals', 'Day', 'Week'];
+  'Part of the week', 'Per hour'];
+var LEVEL_LABELS = ['5 min', '15 min', 'Meals', 'Day', 'Week', 'Hour'];
 var LEVEL_TEXTS = [
   'The time to the nearest five minutes.',
   'The time to the nearest quarter hour.',
   'A meal for every three hours of the day.',
   'The part of the day, in three-hour blocks.',
-  'The start, middle or end of the week, or the weekend.'
+  'The start, middle or end of the week, or the weekend.',
+  'Between which two hours it is, with a ruler for the minutes.'
 ];
 var DEFAULT_LEVEL = 1;
 var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -49,7 +50,8 @@ function twoDigits(n) {
 // Clay config. FUZZINESS reaches the watch as an integer.
 function buildConfig(watchInfo) {
   var example = tables.example;
-  var phrases = example.phrases[languageCode()];
+  // The sixth level is not one of KDE's: its example is for 14:24.
+  var phrases = example.phrases[languageCode()].concat('Tussen twee en drie uur');
   return [
     {type: 'heading', defaultValue: TITLE},
     {type: 'text', defaultValue: INTRO},

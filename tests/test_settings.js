@@ -68,17 +68,17 @@ equal(items.filter((i) => i.messageKey).map((i) => i.messageKey), pkg.pebble.mes
 // Fuzziness: a slider with a stop per level, each with its example
 const fuzziness = items.find((i) => i.messageKey === 'FUZZINESS');
 equal([fuzziness.type, fuzziness.min, fuzziness.max, fuzziness.defaultValue],
-  ['levelslider', 1, 5, 1], 'fuzziness slider: levels 1 to 5, default 1 as in KDE');
+  ['levelslider', 1, 6, 1], 'fuzziness slider: levels 1 to 6, default 1 as in KDE');
 equal(fuzziness.levels.map((l) => l.name),
-  ['5 minutes', '15 minutes', 'Meal times (halfling)', 'Part of the day', 'Part of the week'],
+  ['5 minutes', '15 minutes', 'Meal times (halfling)', 'Part of the day', 'Part of the week', 'Per hour'],
   'fuzziness level names');
-equal(fuzziness.levels.map((l) => l.example), tables.example.phrases.nl, 'examples in Dutch');
+equal(fuzziness.levels.map((l) => l.example), tables.example.phrases.nl.concat('Tussen twee en drie uur'), 'examples in Dutch');
 check(fuzziness.levels.every((l) => l.short && l.text), 'every stop has a label and an explanation');
 check(/Wednesday at 14:24/.test(fuzziness.exampleCaption), 'example caption names the moment');
 equal(page.buildConfig({platform: 'basalt', language: 'zh_CN'})[2].items[1].levels.map((l) => l.example),
-  tables.example.phrases.nl, 'other languages: Dutch examples');
+  tables.example.phrases.nl.concat('Tussen twee en drie uur'), 'other languages: Dutch examples');
 equal(page.buildConfig(null)[2].items[1].levels.map((l) => l.example),
-  tables.example.phrases.nl, 'no language reported: Dutch examples');
+  tables.example.phrases.nl.concat('Tussen twee en drie uur'), 'no language reported: Dutch examples');
 
 // The examples are what the watch shows: the reference implementation's
 // phrase index for the moment, read from the watch's own phrase resources

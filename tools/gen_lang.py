@@ -524,6 +524,11 @@ def media(fonts_used):
         out.append({'type': 'font', 'name': f'{FONT_NAME}_{size}', 'file': FONT_FILE,
                     'characterRegex': char_regex(chars),
                     'targetPlatforms': [w for w in WATCHES if w in watches]})
+    # The per-hour level's fonts (tools/gen_hour.py)
+    hour_fonts = json.loads((ROOT / 'tools/hour_fonts.json').read_text(encoding='utf-8'))
+    for size, regex in hour_fonts.items():
+        out.append({'type': 'font', 'name': f'FONT_HOUR_{size}', 'file': FONT_FILE,
+                    'characterRegex': regex, 'targetPlatforms': ['flint']})
     return out
 
 

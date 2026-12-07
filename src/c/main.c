@@ -39,6 +39,7 @@
 #include <pebble.h>
 #include "config.h"
 #include "fuzzy.h"
+#include "hour.h"
 #include "lang.h"
 #include "layout.h"
 #include "settings.h"
@@ -58,6 +59,7 @@ static Layer *s_layer;        // the drawing surface that fills the window
 static Settings s_settings;   // the user's choices, kept up to date by settings.c
 
 static LangId s_lang;         // the language shown (LangId: see lang_table.h)
+static int s_hour, s_minute;  // the time, for the per-hour level
 static int s_phrase;          // the number of the phrase shown (see fuzzy.h)
 // A GRect is a rectangle in pixels: .origin (x and y of its top-left corner)
 // and .size (w and h). x grows to the right, y grows downwards.
@@ -114,6 +116,15 @@ static void prv_refresh(const struct tm *t, bool force) {
     s_lang = lang;
     force = true;  // a new language: read the phrase again below
   }
+  if (s_settings.fuzziness == SETTINGS_LEVEL_HOUR) {
+    // The ruler moves every minute.
+    if (force || t->tm_min != s_minute || t->tm_hour != s_hour) {
+      s_hour = t->tm_hour;
+      s_minute = t->tm_min;
+      layer_mark_dirty(s_layer);
+    }
+    return;
+  }
   const int phrase = fuzzy_phrase_index(s_settings.fuzziness, t->tm_hour, t->tm_min, t->tm_wday);
   if (force || phrase != s_phrase) {
     s_phrase = phrase;
@@ -155,6 +166,11 @@ static void prv_area_changed(void *context) {
 // colour.
 static void prv_draw(Layer *layer, GContext *ctx) {
   (void)layer;
+  if (s_settings.fuzziness == SETTINGS_LEVEL_HOUR) {
+    const bool obstructed = s_area.size.h < layer_get_bounds(s_layer).size.h;
+    hour_draw(ctx, s_area, obstructed, s_hour, s_minute);
+    return;
+  }
   layout_draw(ctx, &s_layout, s_text);
 }
 
@@ -209,6 +225,7 @@ static void prv_deinit(void) {
   settings_deinit();
   window_destroy(s_window);  // s_layer is freed by prv_window_unload()
   layout_deinit();           // the fonts
+  hour_deinit();
 }
 
 // Every C program starts in main(). Reaching its end returns 0: success.

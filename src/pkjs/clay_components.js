@@ -16,13 +16,13 @@ var exampleFont = require('./example_font');
 //                   under the stop, then for the chosen one its name, an
 //                   explanation, and the example phrase
 //   exampleCaption: the moment the example phrases are for
-// The styles place the labels under the stops for exactly 5 levels.
+// The styles place the labels under the stops for exactly 6 levels.
 var levelSlider = {
   name: 'levelslider',
   manipulator: 'slider',
   defaults: {
     min: 1,
-    max: 5,
+    max: 6,
     levels: [],
     exampleCaption: ''
   },
@@ -73,11 +73,11 @@ var levelSlider = {
   style: [
     '.component-levels { padding-top: 0.3rem; }',
     // The thumb is 1.4rem wide. The slider is one column narrower than the
-    // labels' five columns (plus the thumb), and starts half a column (minus
+    // labels' six columns (plus the thumb), and starts half a column (minus
     // half the thumb) in, so each stop sits above the middle of its label.
     '.component-levels .levels-slider {',
     '  -webkit-appearance: none; appearance: none; display: block; background: transparent;',
-    '  width: calc(80% + 1.4rem); margin: 0 0 0 calc(10% - 0.7rem); height: 1.4rem;',
+    '  width: calc(83.333% + 1.4rem); margin: 0 0 0 calc(8.333% - 0.7rem); height: 1.4rem;',
     '}',
     '.component-levels .levels-slider:focus { outline: none; }',
     '.component-levels .levels-slider::-webkit-slider-runnable-track { height: 3px; background: #666666; border-radius: 2px; }',
@@ -87,7 +87,7 @@ var levelSlider = {
     '  border-radius: 50%; background: #ff4700;',
     '}',
     '.component-levels .levels-slider::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border: none; border-radius: 50%; background: #ff4700; }',
-    '.component-levels .levels-ticks { display: grid; grid-template-columns: repeat(5, 1fr); padding-top: 0.2rem; }',
+    '.component-levels .levels-ticks { display: grid; grid-template-columns: repeat(6, 1fr); padding-top: 0.2rem; }',
     // A short mark above each label, under its stop.
     '.component-levels .levels-tick {',
     '  display: flex; flex-direction: column; align-items: center; font-size: 0.8em; color: #a4a4a4;',

@@ -27,7 +27,7 @@ static Settings *s_settings;              // main.c's settings, kept up to date 
 static SettingsChangedHandler s_changed;  // main.c's function to call after a change
 
 static bool prv_valid_level(int32_t level) {
-  return level >= FUZZY_LEVEL_MIN && level <= FUZZY_LEVEL_MAX;
+  return level >= FUZZY_LEVEL_MIN && level <= SETTINGS_LEVEL_HOUR;
 }
 
 // settings->fuzziness reaches a field through a pointer (see main.c, prv_refresh).
