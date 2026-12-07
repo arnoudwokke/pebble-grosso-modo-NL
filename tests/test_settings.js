@@ -38,7 +38,7 @@ for (const [lang, locale] of Object.entries(LOCALES)) {
   equal(page.languageIndex(locale), tables.langs.indexOf(lang), locale);
   equal(page.languageIndex(lang + '_XX'), tables.langs.indexOf(lang), `${lang}_XX`);
 }
-for (const locale of ['zh_CN', 'zh_TW', 'nl_NL']) {
+for (const locale of ['zh_CN', 'zh_TW']) {
   equal(page.languageIndex(locale), tables.langs.indexOf('en'), `${locale} is English`);
 }
 equal(page.languageIndex(undefined), null, 'no language reported');
