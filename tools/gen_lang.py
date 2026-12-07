@@ -52,7 +52,7 @@ import reference  # noqa: E402  (timeString: the phrase index for a level and ti
 PHRASES = 164  # per language, in the order of fuzzy.c's phrase index
 
 # Language order is the C enum order. English must be first: it is the fallback.
-LANGS = ['en', 'fr', 'de', 'es', 'it', 'pt']
+LANGS = ['en', 'fr', 'de', 'es', 'it', 'pt', 'nl']
 
 FONT_FILE = 'fonts/EBGaramond-Medium.ttf'  # in resources/
 FONT_NAME = 'FONT_GARAMOND'                # resources are FONT_GARAMOND_<px>

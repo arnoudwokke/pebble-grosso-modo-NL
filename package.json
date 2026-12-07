@@ -11,17 +11,11 @@
   },
   "pebble": {
     "displayName": "Grosso Modo",
-    "uuid": "f31b7b99-1569-4c08-b48e-eaab9d84bdbf",
+    "uuid": "e752b895-8885-4cd9-b523-a9c6b220f8f3",
     "sdkVersion": "3",
     "enableMultiJS": true,
     "targetPlatforms": [
-      "aplite",
-      "basalt",
-      "chalk",
-      "diorite",
-      "emery",
-      "flint",
-      "gabbro"
+      "flint"
     ],
     "watchapp": {
       "watchface": true

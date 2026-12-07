@@ -7,7 +7,7 @@
 var tables = require('./tables');
 
 var TITLE = 'Grosso Modo';  // as displayName in package.json
-var INTRO = 'The time in words, as KDE’s Fuzzy Clock tells it, in your watch’s language.';
+var INTRO = 'The time in words, as KDE’s Fuzzy Clock tells it, in Dutch, whatever your watch’s language.';
 
 // Fuzziness levels 1-5: the names (as in the README), a short label for the
 // slider's stop, and what each level does.
@@ -37,10 +37,9 @@ function languageIndex(locale) {
   return index >= 0 ? index : tables.langs.indexOf('en');
 }
 
-// The language the page shows examples in: the watch's, else English.
-function languageCode(watchInfo) {
-  var index = languageIndex(watchInfo.language);
-  return index === null ? 'en' : tables.langs[index];
+// The language the page shows examples in: this fork always shows Dutch.
+function languageCode() {
+  return 'nl';
 }
 
 function twoDigits(n) {
@@ -49,9 +48,8 @@ function twoDigits(n) {
 
 // Clay config. FUZZINESS reaches the watch as an integer.
 function buildConfig(watchInfo) {
-  var info = watchInfo || {};
   var example = tables.example;
-  var phrases = example.phrases[languageCode(info)];
+  var phrases = example.phrases[languageCode()];
   return [
     {type: 'heading', defaultValue: TITLE},
     {type: 'text', defaultValue: INTRO},

@@ -136,3 +136,16 @@ SPDX-FileCopyrightText = [
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
 
+# Dutch: translated from the English phrases, not taken from KDE
+[[annotations]]
+path = ["resources/lang/nl.json", "resources/lang/nl.bin"]
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2013 Heena Mahour <heena393@gmail.com>",
+  "2013 Sebastian Kügler <sebas@kde.org>",
+  "2013 Martin Klapetek <mklapetek@kde.org>",
+  "2014 David Edmundson <davidedmundson@kde.org>",
+  "2014 Kai Uwe Broulik <kde@privat.broulik.de>",
+  "2026 arnoudwokke",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"

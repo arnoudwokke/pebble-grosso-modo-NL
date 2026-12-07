@@ -4,6 +4,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 # Grosso Modo
 
+> **Dutch fork** by arnoudwokke of [eklimbie/pebble-grosso-modo](https://github.com/eklimbie/pebble-grosso-modo)
+> by Quartz Calibrator: always Dutch, built for the Pebble 2 Duo (flint).
+> The rest of this README describes the original.
+
 A Pebble watch face that tells the time in words, roughly: “Twenty-five past
 eleven”, “Quarter to three”, or just “Lunch”. It is a port of the Fuzzy Clock
 widget of KDE Plasma, with KDE’s phrases and translations.
@@ -18,7 +22,7 @@ Curious to see it on your watch? Get it from the [Pebble store](https://apps.rep
 
 - Five levels of fuzziness, from the nearest five minutes to the part of the
   week.
-- Speaks six languages, following your watch’s language setting.
+- Speaks seven languages, following your watch’s language setting.
 - Works on every Pebble, from the original Pebble to the Pebble Time 2 and
   the Pebble Round 2.
 - Large white text on black, in [EB Garamond](https://fonts.google.com/specimen/EB+Garamond).
@@ -50,7 +54,8 @@ at 03:00, and “Noon” lasts until 14:59.
 ## Languages
 
 The face speaks your watch’s language: English, French, German, Spanish,
-Italian or Portuguese (European), in KDE’s translations. Any other language
+Italian, Portuguese (European) or Dutch, in KDE’s translations
+(Dutch is a separate translation). Any other language
 shows English.
 
 ![Half past two](screenshots/emery/15-minutes-en.png) ![Deux heures et demi](screenshots/emery/15-minutes-fr.png) ![Halb drei](screenshots/emery/15-minutes-de.png) ![Las dos y media](screenshots/emery/15-minutes-es.png) ![Le due e mezza](screenshots/emery/15-minutes-it.png) ![Duas e meia](screenshots/emery/15-minutes-pt.png)
@@ -61,7 +66,7 @@ Grosso Modo tells the time, roughly. A watch face that spells out the time the w
 
 You choose how fuzzy it is in the settings: the nearest five minutes, the nearest quarter hour, meal times as a hobbit counts them (Second Breakfast, Elevenses, Afternoon tea…), the part of the day, or the part of the week.
 
-It uses your watch's language: English, French, German, Spanish, Italian or Portuguese. The text is large white EB Garamond on black. It's sized to fit every screen and moves up out of the way of Timeline Quick View. It works on every Pebble, from the original to the Pebble Time 2 and Round 2. It checks the time once a minute and only redraws when the words change, so it's light on the battery.
+It uses your watch's language: English, French, German, Spanish, Italian, Portuguese or Dutch. The text is large white EB Garamond on black. It's sized to fit every screen and moves up out of the way of Timeline Quick View. It works on every Pebble, from the original to the Pebble Time 2 and Round 2. It checks the time once a minute and only redraws when the words change, so it's light on the battery.
 
 A port of KDE Plasma's Fuzzy time Clock widget, with its phrases and translations. Free and open source.
 

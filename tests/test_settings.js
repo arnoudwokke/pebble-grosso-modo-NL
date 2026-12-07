@@ -16,7 +16,7 @@ const page = require(path.join(root, 'src/pkjs/settings_page.js'));
 const tables = require(path.join(root, 'src/pkjs/tables.js'));
 const childProcess = require('child_process');
 
-const LOCALES = {en: 'en_US', fr: 'fr_FR', de: 'de_DE', es: 'es_ES', it: 'it_IT', pt: 'pt_PT'};
+const LOCALES = {en: 'en_US', fr: 'fr_FR', de: 'de_DE', es: 'es_ES', it: 'it_IT', pt: 'pt_PT', nl: 'nl_NL'};
 let checks = 0;
 
 function check(cond, message) {
@@ -72,13 +72,13 @@ equal([fuzziness.type, fuzziness.min, fuzziness.max, fuzziness.defaultValue],
 equal(fuzziness.levels.map((l) => l.name),
   ['5 minutes', '15 minutes', 'Meal times (halfling)', 'Part of the day', 'Part of the week'],
   'fuzziness level names');
-equal(fuzziness.levels.map((l) => l.example), tables.example.phrases.de, 'examples in the watch’s language');
+equal(fuzziness.levels.map((l) => l.example), tables.example.phrases.nl, 'examples in Dutch');
 check(fuzziness.levels.every((l) => l.short && l.text), 'every stop has a label and an explanation');
 check(/Wednesday at 14:24/.test(fuzziness.exampleCaption), 'example caption names the moment');
 equal(page.buildConfig({platform: 'basalt', language: 'zh_CN'})[2].items[1].levels.map((l) => l.example),
-  tables.example.phrases.en, 'other languages: English examples, as on the watch');
+  tables.example.phrases.nl, 'other languages: Dutch examples');
 equal(page.buildConfig(null)[2].items[1].levels.map((l) => l.example),
-  tables.example.phrases.en, 'no language reported: English examples');
+  tables.example.phrases.nl, 'no language reported: Dutch examples');
 
 // The examples are what the watch shows: the reference implementation's
 // phrase index for the moment, read from the watch's own phrase resources

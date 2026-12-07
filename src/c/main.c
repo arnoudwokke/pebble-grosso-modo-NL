@@ -107,12 +107,10 @@ static void prv_layout(void) {
 // Most minutes nothing changes, and this function then costs only a little
 // arithmetic: reading and drawing a phrase happen only when it changes.
 static void prv_refresh(const struct tm *t, bool force) {
-  // The watch's language, such as "de_DE". It is asked every minute because
-  // it can change while the face runs (see DESIGN.md, Language).
-  const char *locale = i18n_get_system_locale();
-  const LangId lang = lang_from_locale(locale);
+  // This fork always speaks Dutch, whatever the watch's language is.
+  const LangId lang = LANG_NL;
   if (force || lang != s_lang) {
-    LOG("LOCALE %s -> %.2s", locale, LANG_CODES[lang]);
+    LOG("LANGUAGE %.2s", LANG_CODES[lang]);
     s_lang = lang;
     force = true;  // a new language: read the phrase again below
   }

@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: 2026 arnoudwokke
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Bouw pbw
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Systeembibliotheken
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-2.0-0 libglib2.0-0 libpixman-1-0 zlib1g libsndio7.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Pebble tool en SDK
+        run: |
+          uv tool install pebble-tool --python 3.13
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          yes | pebble sdk install latest
+
+      - name: Bouwen
+        run: |
+          npm ci
+          python3 tools/gen_lang.py
+          pebble build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: build/*.pbw
+          archive: false          # direct een .pbw, geen zip
+          if-no-files-found: error
+
+      - name: Tests
+        run: sh tests/run.sh
