@@ -149,3 +149,10 @@ SPDX-FileCopyrightText = [
   "2026 arnoudwokke",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# The pictures of the per-hour level, drawn by tools/gen_hour.py with letters
+# of Archivo Black and Comic Relief (pictures of text, not a font)
+[[annotations]]
+path = "resources/images/hour/*.png"
+SPDX-FileCopyrightText = "2026 arnoudwokke"
+SPDX-License-Identifier = "AGPL-3.0-or-later"

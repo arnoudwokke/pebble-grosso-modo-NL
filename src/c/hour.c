@@ -1,13 +1,24 @@
 // SPDX-FileCopyrightText: 2026 arnoudwokke
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "hour.h"
-#include "hour_table.h"
 
 #define RULER_MARGIN 8   // pixels left and right of the ruler
 #define RULER_UP 11      // the ruler's height above the bottom of the area
 
-// Loaded on first use and kept until the end, as in layout.c.
-static GFont s_fonts[HOUR_FONT_COUNT];
+// One picture per hour (tools/gen_hour.py): for the full screen and for the
+// area above Timeline Quick View. [area][hour % 12]
+static const uint32_t PICTURES[2][12] = {{
+  RESOURCE_ID_HOUR_FULL_0, RESOURCE_ID_HOUR_FULL_1, RESOURCE_ID_HOUR_FULL_2, RESOURCE_ID_HOUR_FULL_3,
+  RESOURCE_ID_HOUR_FULL_4, RESOURCE_ID_HOUR_FULL_5, RESOURCE_ID_HOUR_FULL_6, RESOURCE_ID_HOUR_FULL_7,
+  RESOURCE_ID_HOUR_FULL_8, RESOURCE_ID_HOUR_FULL_9, RESOURCE_ID_HOUR_FULL_10, RESOURCE_ID_HOUR_FULL_11
+}, {
+  RESOURCE_ID_HOUR_QUICK_0, RESOURCE_ID_HOUR_QUICK_1, RESOURCE_ID_HOUR_QUICK_2, RESOURCE_ID_HOUR_QUICK_3,
+  RESOURCE_ID_HOUR_QUICK_4, RESOURCE_ID_HOUR_QUICK_5, RESOURCE_ID_HOUR_QUICK_6, RESOURCE_ID_HOUR_QUICK_7,
+  RESOURCE_ID_HOUR_QUICK_8, RESOURCE_ID_HOUR_QUICK_9, RESOURCE_ID_HOUR_QUICK_10, RESOURCE_ID_HOUR_QUICK_11
+}};
+
+static GBitmap *s_picture;      // the picture in memory, if any
+static uint32_t s_resource;     // which one it is
 
 static void prv_ruler(GContext *ctx, GRect area, int minute) {
   const int x0 = RULER_MARGIN;
@@ -25,33 +36,21 @@ static void prv_ruler(GContext *ctx, GRect area, int minute) {
 }
 
 void hour_draw(GContext *ctx, GRect area, bool obstructed, int hour, int minute) {
-  const HourLayout *l = &HOUR_LAYOUTS[obstructed ? 1 : 0][hour % 12];
-  graphics_context_set_text_color(ctx, GColorWhite);
-  for (int i = 0; i < l->count; i++) {
-    const HourLine *line = &l->lines[i];
-    if (!s_fonts[line->font]) {
-      s_fonts[line->font] =
-          fonts_load_custom_font(resource_get_handle(HOUR_FONT_RESOURCES[line->font]));
-    }
-    // Drawn several times, shifted by a pixel, to make the letters bolder.
-    for (int dx = 0; dx <= HOUR_BOLD_X; dx++) {
-      for (int dy = 0; dy <= HOUR_BOLD_Y; dy++) {
-        // The baseline is one font size below the top of the box.
-        graphics_draw_text(ctx, line->text, s_fonts[line->font],
-                           GRect(dx - HOUR_BOLD_X / 2, line->baseline - line->size + dy,
-                                 area.size.w, line->size),
-                           GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
-      }
-    }
+  const uint32_t resource = PICTURES[obstructed ? 1 : 0][hour % 12];
+  if (!s_picture || resource != s_resource) {
+    hour_deinit();
+    s_picture = gbitmap_create_with_resource(resource);
+    s_resource = resource;
+  }
+  if (s_picture) {
+    graphics_draw_bitmap_in_rect(ctx, s_picture, gbitmap_get_bounds(s_picture));
   }
   prv_ruler(ctx, area, minute);
 }
 
 void hour_deinit(void) {
-  for (int i = 0; i < HOUR_FONT_COUNT; i++) {
-    if (s_fonts[i]) {
-      fonts_unload_custom_font(s_fonts[i]);
-      s_fonts[i] = NULL;
-    }
+  if (s_picture) {
+    gbitmap_destroy(s_picture);
+    s_picture = NULL;
   }
 }
