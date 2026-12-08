@@ -65,7 +65,9 @@ def bigword(img,t,y,h,start):
         acc = ch=='É'
         hh=h+9 if acc else h
         m=pad(letter(ch,ws[i],hh))
-        if i%2==(1 if start==0 else 0) and ch not in 'IWAT':
+        if len(t) == 1 or (t == '1337' and i == 3):    # the countdown
+            m = decorate(m, 'bloem')
+        if i%2==(1 if start==0 else 0) and ch not in 'IWAT13':
             m=decorate(m,KINDS[(start+di)%3]); di+=1
         m=m.rotate([-5,4,-3,5,-4,3][i%6],resample=Image.BICUBIC).point(lambda v:255 if v>127 else 0)
         dy=[0,2,0,1,0,2][i%6]-(9 if acc else 0)
@@ -101,8 +103,36 @@ def picture(a, b, area):
     return c.crop((0, 0, 144, height)).point(lambda v: 255 if v > 127 else 0).convert('1')
 
 
+def leet(left, area):
+    """13:30-13:36: `left` minutes to 1337; 13:37 (left 0): happy leet."""
+    height, y1, h1, y2, h2, ty, ts, ey, es = AREAS[area]
+    c = Image.new('L', (144, 168), 0)
+    if left:
+        bigword(c, str(left), y1 - 2, ey - y1 - 2, 0)
+        bigword(c, '1337', y2, h2, 1)
+        front(c, 'nog', 8, 1, ts, 5)
+        words = Image.new('L', (144, 168), 0)
+        size = es - 10
+        small(words, 'minuten naar' if left > 1 else 'minuut naar', 8, ey + 2, size, 0)
+        words = words.point(lambda v: 255 if v > 127 else 0)
+        l, t, r, b = words.getbbox()
+        # centred, on a black strip so the numbers do not show between the words
+        x = (144 - (r - l)) // 2
+        ImageDraw.Draw(c).rectangle([x - 3, t - 3, x + r - l + 2, b + 2], fill=0)
+        c.paste(255, (x - l, 0), words)
+    else:
+        top = (height - h1 - h2 - 6) // 2
+        bigword(c, 'HAPPY', top, h1, 0)
+        bigword(c, 'LEET', top + h1 + 6, h2, 1)
+    box = c.point(lambda v: 255 if v > 127 else 0).getbbox()
+    assert box[3] <= height, (left, area, box)
+    return c.crop((0, 0, 144, height)).point(lambda v: 255 if v > 127 else 0).convert('1')
+
+
 os.makedirs('resources/images/hour', exist_ok=True)
 for area in AREAS:
     for h in range(12):
         picture(HOURS[h], HOURS[(h + 1) % 12], area).save(
             f'resources/images/hour/{area}_{h}.png')
+    for left in range(8):
+        leet(left, area).save(f'resources/images/hour/{area}_leet{left}.png')

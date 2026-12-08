@@ -525,9 +525,10 @@ def media(fonts_used):
                     'characterRegex': char_regex(chars),
                     'targetPlatforms': [w for w in WATCHES if w in watches]})
     # The per-hour level's pictures (tools/gen_hour.py)
-    out += [{'type': 'bitmap', 'name': f'HOUR_{a.upper()}_{h}', 'file': f'images/hour/{a}_{h}.png',
+    out += [{'type': 'bitmap', 'name': f'HOUR_{a.upper()}_{str(h).upper()}', 'file': f'images/hour/{a}_{h}.png',
              'memoryFormat': '1Bit', 'targetPlatforms': ['flint']}
-            for a in ('full', 'quick') for h in range(12)]
+            for a in ('full', 'quick')
+            for h in [*range(12), *(f'leet{n}' for n in range(8))]]
     return out
 
 

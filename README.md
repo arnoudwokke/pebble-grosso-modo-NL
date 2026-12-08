@@ -6,7 +6,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 > **Dutch fork** by arnoudwokke of [eklimbie/pebble-grosso-modo](https://github.com/eklimbie/pebble-grosso-modo)
 > by Quartz Calibrator: always Dutch, built for the Pebble 2 Duo (flint),
-> with an extra per-hour level.
+> with an extra per-hour level
+> (with a countdown to 13:37).
 > The rest of this README describes the original.
 
 A Pebble watch face that tells the time in words, roughly: “Twenty-five past

@@ -17,6 +17,18 @@ static const uint32_t PICTURES[2][12] = {{
   RESOURCE_ID_HOUR_QUICK_8, RESOURCE_ID_HOUR_QUICK_9, RESOURCE_ID_HOUR_QUICK_10, RESOURCE_ID_HOUR_QUICK_11
 }};
 
+// 13:30 to 13:37: [area][minutes left to 13:37]
+#define LEET_HOUR 13
+#define LEET_MINUTE 37
+#define LEET_FROM 30
+static const uint32_t LEET[2][LEET_MINUTE - LEET_FROM + 1] = {{
+  RESOURCE_ID_HOUR_FULL_LEET0, RESOURCE_ID_HOUR_FULL_LEET1, RESOURCE_ID_HOUR_FULL_LEET2, RESOURCE_ID_HOUR_FULL_LEET3,
+  RESOURCE_ID_HOUR_FULL_LEET4, RESOURCE_ID_HOUR_FULL_LEET5, RESOURCE_ID_HOUR_FULL_LEET6, RESOURCE_ID_HOUR_FULL_LEET7
+}, {
+  RESOURCE_ID_HOUR_QUICK_LEET0, RESOURCE_ID_HOUR_QUICK_LEET1, RESOURCE_ID_HOUR_QUICK_LEET2, RESOURCE_ID_HOUR_QUICK_LEET3,
+  RESOURCE_ID_HOUR_QUICK_LEET4, RESOURCE_ID_HOUR_QUICK_LEET5, RESOURCE_ID_HOUR_QUICK_LEET6, RESOURCE_ID_HOUR_QUICK_LEET7
+}};
+
 static GBitmap *s_picture;      // the picture in memory, if any
 static uint32_t s_resource;     // which one it is
 
@@ -36,7 +48,9 @@ static void prv_ruler(GContext *ctx, GRect area, int minute) {
 }
 
 void hour_draw(GContext *ctx, GRect area, bool obstructed, int hour, int minute) {
-  const uint32_t resource = PICTURES[obstructed ? 1 : 0][hour % 12];
+  const int a = obstructed ? 1 : 0;
+  const bool leet = hour == LEET_HOUR && minute >= LEET_FROM && minute <= LEET_MINUTE;
+  const uint32_t resource = leet ? LEET[a][LEET_MINUTE - minute] : PICTURES[a][hour % 12];
   if (!s_picture || resource != s_resource) {
     hour_deinit();
     s_picture = gbitmap_create_with_resource(resource);
